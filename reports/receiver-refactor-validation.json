@@ -1,0 +1,31 @@
+{
+  "date": "2026-11-30",
+  "package": "terlan-opencv",
+  "base_commit": "520f7a7c6bda73a5404ba63dba20cb4b9931e72a",
+  "compiler": {
+    "version": "0.0.10",
+    "binary_sha256": "731efbf2e59c4d9a4587d0f80f513824ab9d0382dc87f9f8a67c22eb5c289534",
+    "source_head": "da563f83ec3cd151c8a65ea207c34030655b5b88",
+    "stdlib": "Current local standard-library receiver refactor, including uncommitted compiler/std changes; this is not verification against the published 0.0.10 distribution."
+  },
+  "migration": "Prefer receiver declarations for type-owned operations and receiver calls for standard-library capabilities; replace removed factories with constructors. Preserve native ownership and explicit disposal.",
+  "source_sha256": {
+    "scripts/CheckCppValidation.terls": "699606697c299244d10c3d4e9df3124ce1de38be03ae3751e9bdf886ed77284d",
+    "scripts/CheckSources.terls": "26ad58f30ccdfe4cd4458ee00dd339a4729748ca6c757d8e0a454f721d3c5980",
+    "scripts/FreshWorkspaceCheck.terls": "f14f283e8f4a21e29f7d14cc3929343af9b8d0d0ef5c8c5c56bee6b290e72f0f",
+    "scripts/GeneratePackage.terls": "dc5757fe52c852c82298a5d17f9f9413e49e418997a7382dca6e48714cb4febb",
+    "scripts/PackageArtifact.terls": "b1aee93394a531c70f250912fe41eaa530a22c27082f1383728342959fe44c69",
+    "scripts/RuntimeChecks.terls": "07ec56969b70eab398ddd4aa44649b1f0964701e3ba00dff5d96d884fdb0956f",
+    "scripts/Workspace.terls": "a341a84962d0539b2fd2562cc237af35b5399ae69b33c454d107b132b03bd941",
+    "tests/opencv/MatTest.terl": "fbe7e6c49fe155e38ada42a8f43978b21d83a21662dac47a3341d43aeb6a225a"
+  },
+  "tests": {
+    "modules": 13,
+    "passed": 35,
+    "failed": 0,
+    "force_rerun": true,
+    "log_sha256": "cc2a0f61ba839545fd199b80910b95fcaf28d7249a636d09fdacc8d8ad45ca9c"
+  },
+  "known_exceptions": [],
+  "generation": "Fresh CXX output migrated with TL0507; all 35 package tests run against generated sources and the existing native helper. GeneratePackage.terls applies the same migration after binding generation."
+}

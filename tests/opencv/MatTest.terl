@@ -10,23 +10,23 @@ import std.vm.Bytes.
 pub matrix_lifecycle_contracts(): Bool ->
     let bytes = Bytes.from_list([0, 1, 2, 3, 4, 5]);
     let matrix = Mat.from_u8(bytes, 2, 3, Atom["gray"]);
-    let copied = Mat.clone(matrix);
+    let copied = matrix.clone();
     let zero = Mat.zeros(2, 2, Atom["bgr"]);
     let valid =
-        Mat.rows(matrix) == 2
-            and Mat.cols(matrix) == 3
-            and Mat.channels(matrix) == 1
-            and Mat.is_contiguous(matrix)
-            and Mat.to_u8(matrix).to_list() == bytes.to_list()
-            and Mat.to_u8(copied).to_list() == bytes.to_list()
-            and Mat.rows(zero) == 2
-            and Mat.cols(zero) == 2
-            and Mat.channels(zero) == 3
-            and Mat.to_u8(zero).to_list() == [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+        matrix.rows() == 2
+            and matrix.cols() == 3
+            and matrix.channels() == 1
+            and matrix.is_contiguous()
+            and matrix.to_u8().to_list() == bytes.to_list()
+            and copied.to_u8().to_list() == bytes.to_list()
+            and zero.rows() == 2
+            and zero.cols() == 2
+            and zero.channels() == 3
+            and zero.to_u8().to_list() == [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
             and Mat.live_count() == 3;
-    Mat.dispose(zero);
-    Mat.dispose(copied);
-    Mat.dispose(matrix);
+    zero.dispose();
+    copied.dispose();
+    matrix.dispose();
     valid and Mat.live_count() == 0.
 
 /**
@@ -41,9 +41,9 @@ pub typed_matrix_storage_contracts(): Bool ->
     let f64_zero = Mat.zeros_typed(1, 2, 2, Atom["f64"]);
     let converted = Mat.convert_depth(u8_matrix, Atom["f32"], 0.5, 1.0);
     let valid =
-        Mat.rows(u8_matrix) == 1
-            and Mat.cols(u8_matrix) == 2
-            and Mat.channels(u8_matrix) == 3
+        u8_matrix.rows() == 1
+            and u8_matrix.cols() == 2
+            and u8_matrix.channels() == 3
             and Mat.depth_code(u8_matrix) == 0
             and Mat.element_size(u8_matrix) == 1
             and Mat.pixel_size(u8_matrix) == 3
@@ -56,9 +56,9 @@ pub typed_matrix_storage_contracts(): Bool ->
             and not Mat.empty(u8_matrix)
             and not Mat.is_submatrix(u8_matrix)
             and Mat.to_bytes(u8_matrix).to_list() == u8_bytes.to_list()
-            and Mat.rows(i16_matrix) == 2
-            and Mat.cols(i16_matrix) == 2
-            and Mat.channels(i16_matrix) == 1
+            and i16_matrix.rows() == 2
+            and i16_matrix.cols() == 2
+            and i16_matrix.channels() == 1
             and Mat.depth_code(i16_matrix) == 3
             and Mat.element_size(i16_matrix) == 2
             and Mat.pixel_size(i16_matrix) == 2
@@ -69,21 +69,21 @@ pub typed_matrix_storage_contracts(): Bool ->
             and Mat.step_scalars(i16_matrix, 1) == 1
             and Mat.byte_count(i16_matrix) == 8
             and Mat.to_bytes(i16_matrix).to_list() == i16_bytes.to_list()
-            and Mat.channels(f64_zero) == 2
+            and f64_zero.channels() == 2
             and Mat.depth_code(f64_zero) == 6
             and Mat.element_size(f64_zero) == 8
             and Mat.byte_count(f64_zero) == 32
             and Mat.to_bytes(f64_zero).to_list() == [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
-            and Mat.rows(converted) == 1
-            and Mat.cols(converted) == 2
-            and Mat.channels(converted) == 3
+            and converted.rows() == 1
+            and converted.cols() == 2
+            and converted.channels() == 3
             and Mat.depth_code(converted) == 5
             and Mat.element_size(converted) == 4
             and Mat.live_count() == 4;
-    Mat.dispose(converted);
-    Mat.dispose(f64_zero);
-    Mat.dispose(i16_matrix);
-    Mat.dispose(u8_matrix);
+    converted.dispose();
+    f64_zero.dispose();
+    i16_matrix.dispose();
+    u8_matrix.dispose();
     valid and Mat.live_count() == 0.
 
 /**
@@ -99,11 +99,11 @@ pub tensor_packet_round_trip_preserves_interleaved_float_image(): Bool ->
     let packet = Mat.export_tensor_packet(source, "opencv");
     let restored = Mat.from_tensor_packet(packet);
     let valid =
-        Mat.rows(restored) == 1
-            and Mat.cols(restored) == 2
-            and Mat.channels(restored) == 3
+        restored.rows() == 1
+            and restored.cols() == 2
+            and restored.channels() == 3
             and Mat.depth_code(restored) == 5
             and Mat.to_bytes(restored).to_list() == bytes.to_list();
-    Mat.dispose(restored);
-    Mat.dispose(source);
+    restored.dispose();
+    source.dispose();
     valid and Mat.live_count() == 0.

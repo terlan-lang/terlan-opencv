@@ -13,12 +13,12 @@ import type std.system.Process.{Command, Output}.
 
 child(parent: String, name: String): String ->
     if {
-        String.ends_with(parent, "/") -> String.append(parent, name);
+        parent.ends_with("/") -> parent.append(name);
         true -> String.concat([parent, "/", name])
     }.
 
 failure(message: String): Bool ->
-    let _printed = eprintln(String.append("error[opencv_generate]: ", message));
+    let _printed = eprintln(("error[opencv_generate]: ").append(message));
     false.
 
 remove_tree_if_present(path: String): Bool ->
@@ -48,15 +48,15 @@ check_output(output: Output): Bool ->
     let status = output.status;
     if {
         status == 0 -> true;
-        true -> failure(String.concat(["terlc bind exited with status ", Int.to_string(status)]))
+        true -> failure(String.concat(["terlc bind exited with status ", status.to_string()]))
     }.
 
 run_command(compiler: String, repository: String, arguments: List[String]): Bool ->
-    let request = Process.with_arguments(Process.command(compiler), arguments);
-    let located = Process.with_working_directory(request, repository);
-    let timed = Process.with_timeout_ms(located, 600_000);
-    let command = Process.with_output_limit_bytes(timed, 16_777_216);
-    case Process.run(command) {
+    let request = (Process.command(compiler)).with_arguments(arguments);
+    let located = request.with_working_directory(repository);
+    let timed = located.with_timeout_ms(600_000);
+    let command = timed.with_output_limit_bytes(16_777_216);
+    case command.run() {
         Err(reason) -> failure(reason.message);
         Ok(output) -> check_output(output)
     }.
@@ -125,7 +125,9 @@ run(compiler: String, repository: String): Bool ->
         generated,
     ],
 ) -> false;
-        true -> stage(repository, generated)
+        true ->
+            run_command(compiler, repository, ["lint", "--fix", "--only", "TL0507", child(generated, "src")])
+                and stage(repository, generated)
     }.
 
 entry(): Bool ->

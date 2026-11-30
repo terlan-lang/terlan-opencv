@@ -20,19 +20,19 @@ struct Context {
 
 child(parent: String, name: String): String ->
     if {
-        String.ends_with(parent, "/") -> String.append(parent, name);
+        parent.ends_with("/") -> parent.append(name);
         true -> String.concat([parent, "/", name])
     }.
 
 failure(message: String): Bool ->
-    let _printed = eprintln(String.append("error[opencv_source_check]: ", message));
+    let _printed = eprintln(("error[opencv_source_check]: ").append(message));
     false.
 
 command(context: Context, arguments: List[String]): Command ->
-    let request = Process.with_arguments(Process.command(context.compiler), arguments);
-    let located = Process.with_working_directory(request, context.repository);
-    let bounded = Process.with_timeout_ms(located, 600_000);
-    Process.with_output_limit_bytes(bounded, 16_777_216).
+    let request = (Process.command(context.compiler)).with_arguments(arguments);
+    let located = request.with_working_directory(context.repository);
+    let bounded = located.with_timeout_ms(600_000);
+    bounded.with_output_limit_bytes(16_777_216).
 
 print_output(output: Output): Unit ->
     let stdout = output.stdout;
@@ -52,12 +52,12 @@ check_output(label: String, output: Output): Bool ->
     let status = output.status;
     if {
         status == 0 -> true;
-        true -> failure(String.concat([label, " exited with status ", Int.to_string(status)]))
+        true -> failure(String.concat([label, " exited with status ", status.to_string()]))
     }.
 
 run_command(context: Context, arguments: List[String]): Bool ->
     let label = String.join(arguments, " ");
-    case Process.run(command(context, arguments)) {
+    case (command(context, arguments)).run() {
         Err(reason) -> failure(String.concat([label, ": ", reason.message]));
         Ok(output) -> check_output(label, output)
     }.
@@ -79,7 +79,7 @@ check_scripts(context: Context, paths: List[String]): Bool ->
         [] -> true;
         [path | rest] ->
             if {
-                not String.ends_with(path, ".terls") -> check_scripts(context, rest);
+                not path.ends_with(".terls") -> check_scripts(context, rest);
                 not run_command(context, ["check", path]) -> false;
                 context.mode == "scripts" and not run_command(context, ["lint", path]) -> false;
                 context.mode != "scripts"
@@ -91,7 +91,7 @@ check_scripts(context: Context, paths: List[String]): Bool ->
 has_script(paths: List[String]): Bool ->
     case paths {
         [] -> false;
-        [path | rest] -> String.ends_with(path, ".terls") or has_script(rest)
+        [path | rest] -> path.ends_with(".terls") or has_script(rest)
     }.
 
 check(context: Context): Bool ->
@@ -102,7 +102,7 @@ check(context: Context): Bool ->
         Err(reason) -> failure(reason.message)
     };
     if {
-        not has_script(paths) -> failure(String.append("no Terlan scripts found in ", scripts));
+        not has_script(paths) -> failure(("no Terlan scripts found in ").append(scripts));
         context.mode != "scripts"
             and not check_roots(context, ["src", "samples", "test", "tests", "consumer"]) -> false;
         not check_scripts(context, paths) -> false;
@@ -123,7 +123,7 @@ entry(): Bool ->
         {Some(compiler), Some(repository), Some(mode), 3} ->
             if {
                 valid_mode(mode) -> check(Context(compiler = compiler, repository = repository, mode = mode));
-                true -> failure(String.append("unknown validation mode: ", mode))
+                true -> failure(("unknown validation mode: ").append(mode))
             };
         _ -> failure("expected <terlc> <repository> <scripts|TL0009|TL0010>")
     }.

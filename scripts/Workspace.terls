@@ -11,7 +11,7 @@ import std.io.File.delete.
 import std.system.Arguments.
 
 failure(message: String): Bool ->
-    let _printed = eprintln(String.append("error[opencv_workspace]: ", message));
+    let _printed = eprintln(("error[opencv_workspace]: ").append(message));
     false.
 
 remove_directory(path: String): Bool ->
@@ -33,7 +33,7 @@ create_link(target: String, link: String): Bool ->
 
 child(parent: String, name: String): String ->
     if {
-        String.ends_with(parent, "/") -> String.append(parent, name);
+        parent.ends_with("/") -> parent.append(name);
         true -> String.concat([parent, "/", name])
     }.
 

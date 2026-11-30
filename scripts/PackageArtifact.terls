@@ -36,22 +36,22 @@ capture_failed(): Captured ->
 
 child(parent: String, name: String): String ->
     if {
-        String.ends_with(parent, "/") -> String.append(parent, name);
+        parent.ends_with("/") -> parent.append(name);
         true -> String.concat([parent, "/", name])
     }.
 
 failure(message: String): Bool ->
-    let _printed = eprintln(String.append("error[opencv_package_artifact]: ", message));
+    let _printed = eprintln(("error[opencv_package_artifact]: ").append(message));
     false.
 
 bounded(program: String, arguments: List[String], directory: String): Command ->
-    let request = Process.with_arguments(Process.command(program), arguments);
-    let located = Process.with_working_directory(request, directory);
-    let timed = Process.with_timeout_ms(located, Process.limits().maximum_timeout_ms);
-    Process.with_output_limit_bytes(timed, 16_777_216).
+    let request = (Process.command(program)).with_arguments(arguments);
+    let located = request.with_working_directory(directory);
+    let timed = located.with_timeout_ms(Process.limits().maximum_timeout_ms);
+    timed.with_output_limit_bytes(16_777_216).
 
 environment(command: Command, values: List[EnvironmentEntry]): Command ->
-    Process.with_environment(command, values).
+    command.with_environment(values).
 
 print_output(output: Output): Unit ->
     let stdout = output.stdout;
@@ -71,11 +71,11 @@ check_output(label: String, output: Output): Bool ->
     let status = output.status;
     if {
         status == 0 -> true;
-        true -> failure(String.concat([label, " exited with status ", Int.to_string(status)]))
+        true -> failure(String.concat([label, " exited with status ", status.to_string()]))
     }.
 
 run_ok(label: String, command: Command): Bool ->
-    case Process.run(command) {
+    case command.run() {
         Err(reason) -> failure(String.concat([label, ": ", reason.message]));
         Ok(output) -> check_output(label, output)
     }.
@@ -89,13 +89,13 @@ captured_output(label: String, output: Output): Captured ->
         };
     let status = output.status;
     if {
-        status != 0 -> let _reported = failure(String.concat([label, " exited with status ", Int.to_string(status)]));
+        status != 0 -> let _reported = failure(String.concat([label, " exited with status ", status.to_string()]));
         capture_failed();
         true -> captured_value(output.stdout)
     }.
 
 capture_stdout(label: String, command: Command): Captured ->
-    case Process.run(command) {
+    case command.run() {
         Err(reason) ->
             let _reported = failure(String.concat([label, ": ", reason.message]));
             capture_failed();
@@ -135,9 +135,9 @@ read_path(path: String): Captured ->
             let _reported = failure(reason.message);
             capture_failed();
         Ok(contents) ->
-            let value = String.trim(contents);
+            let value = contents.trim();
             if {
-                value == "" -> let _reported = failure(String.append("empty artifact path file: ", path));
+                value == "" -> let _reported = failure(("empty artifact path file: ").append(path));
                 capture_failed();
                 true -> captured_value(value)
             }
@@ -172,7 +172,7 @@ build_artifact(inputs: Inputs, destination: String): Captured ->
     let output = capture_stdout("package artifact build", command);
     if {
         not output.valid -> capture_failed();
-        true -> let archive = String.trim(output.value);
+        true -> let archive = output.value.trim();
         if {
             archive == "" -> let _reported = failure("package artifact build returned an empty archive path");
             capture_failed();
@@ -253,7 +253,7 @@ build(inputs: Inputs): Bool ->
 checksum(inputs: Inputs, archive: String): Bool ->
     run_ok(
         "external archive checksum",
-        bounded("sha256sum", ["-c", String.append(archive, ".sha256")], inputs.artifact_directory),
+        bounded("sha256sum", ["-c", archive.append(".sha256")], inputs.artifact_directory),
     ).
 
 prepare_smoke(inputs: Inputs, smoke: String): Bool ->
@@ -289,7 +289,7 @@ capture_revision(package_source: String): Captured ->
     let revision = capture_stdout("git revision", bounded("git", ["rev-parse", "HEAD"], package_source));
     if {
         not revision.valid -> capture_failed();
-        true -> captured_value(String.trim(revision.value))
+        true -> captured_value(revision.value.trim())
     }.
 
 initialize_package_source(inputs: Inputs, smoke: String): Captured ->
@@ -324,8 +324,8 @@ write_consumer_toml(inputs: Inputs, smoke: String, revision: String): Bool ->
         Err(reason) -> failure(reason.message);
         Ok(source) ->
             let repository = child(smoke, "package-source");
-            let with_repository = String.replace(source, "@OPENCV_REPOSITORY@", repository);
-            let contents = String.replace(with_repository, "@OPENCV_REVISION@", revision);
+            let with_repository = source.replace("@OPENCV_REPOSITORY@", repository);
+            let contents = with_repository.replace("@OPENCV_REVISION@", revision);
             write(child(smoke, "terlan.toml"), contents)
     }.
 
@@ -337,18 +337,15 @@ consume(inputs: Inputs, smoke: String, archive: String): Bool ->
             inputs.repository,
         );
     let test =
-        Process.without_environment(
-            bounded(
+        (bounded(
                 inputs.compiler,
                 ["test", child(smoke, "tests"), "--target", "terlan-vm"],
                 inputs.repository,
-            ),
-            [
+            )).without_environment([
                 "LD_LIBRARY_PATH",
                 "TERLAN_OPENCV_NATIVE_BOUNDARY_HELPER_PATH",
                 "TERLAN_OPENCV_NATIVE_WORKER_PATH",
-            ],
-        );
+            ],);
     if {
         not run_ok("artifact package fetch", fetch) -> false;
         not remove_if_present(child(smoke, "package-source")) -> false;
@@ -411,7 +408,7 @@ run(inputs: Inputs): Bool ->
     case inputs.mode {
         "build" -> build(inputs);
         "check" -> check(inputs);
-        _ -> failure(String.append("unknown package artifact mode: ", inputs.mode))
+        _ -> failure(("unknown package artifact mode: ").append(inputs.mode))
     }.
 
 entry(): Bool ->

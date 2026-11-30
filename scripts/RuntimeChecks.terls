@@ -23,12 +23,12 @@ struct Inputs {
 
 child(parent: String, name: String): String ->
     if {
-        String.ends_with(parent, "/") -> String.append(parent, name);
+        parent.ends_with("/") -> parent.append(name);
         true -> String.concat([parent, "/", name])
     }.
 
 failure(message: String): Bool ->
-    let _printed = eprintln(String.append("error[opencv_runtime_check]: ", message));
+    let _printed = eprintln(("error[opencv_runtime_check]: ").append(message));
     false.
 
 library_path(inputs: Inputs): String ->
@@ -43,29 +43,23 @@ library_path(inputs: Inputs): String ->
     }.
 
 bounded(inputs: Inputs, arguments: List[String]): Command ->
-    let request = Process.with_arguments(Process.command(inputs.program), arguments);
-    let located = Process.with_working_directory(request, inputs.repository);
-    let timed = Process.with_timeout_ms(located, 600_000);
-    Process.with_output_limit_bytes(timed, 16_777_216).
+    let request = (Process.command(inputs.program)).with_arguments(arguments);
+    let located = request.with_working_directory(inputs.repository);
+    let timed = located.with_timeout_ms(600_000);
+    timed.with_output_limit_bytes(16_777_216).
 
 with_runtime(command: Command, inputs: Inputs): Command ->
-    Process.with_environment(
-        command,
-        [
+    command.with_environment([
             Process.environment_entry("LD_LIBRARY_PATH", library_path(inputs)),
             Process.environment_entry(
                 "TERLAN_OPENCV_NATIVE_BOUNDARY_HELPER_PATH",
                 inputs.runtime_guard,
             ),
             Process.environment_entry("TERLAN_OPENCV_NATIVE_WORKER_PATH", inputs.native_worker),
-        ],
-    ).
+        ],).
 
 without_helper(command: Command): Command ->
-    Process.without_environment(
-        command,
-        ["TERLAN_OPENCV_NATIVE_BOUNDARY_HELPER_PATH", "TERLAN_NATIVE_BOUNDARY_PATH"],
-    ).
+    command.without_environment(["TERLAN_OPENCV_NATIVE_BOUNDARY_HELPER_PATH", "TERLAN_NATIVE_BOUNDARY_PATH"],).
 
 print_output(output: Output): Unit ->
     let stdout = output.stdout;
@@ -81,27 +75,27 @@ print_output(output: Output): Unit ->
     }.
 
 run_success(label: String, command: Command): Bool ->
-    case Process.run(command) {
+    case command.run() {
         Err(reason) -> failure(String.concat([label, ": ", reason.message]));
         Ok(output) ->
             let _printed = print_output(output);
             let status = output.status;
             if {
                 status == 0 -> true;
-                true -> failure(String.concat([label, " exited with status ", Int.to_string(status)]))
+                true -> failure(String.concat([label, " exited with status ", status.to_string()]))
             }
     }.
 
 expect_failure(label: String, diagnostic: String, command: Command): Bool ->
-    case Process.run(command) {
+    case command.run() {
         Err(reason) -> failure(String.concat([label, ": ", reason.message]));
         Ok(output) ->
             let _printed = print_output(output);
             let status = output.status;
-            let combined = String.append(output.stdout, output.stderr);
+            let combined = output.stdout.append(output.stderr);
             if {
-                status == 0 -> failure(String.append(label, " unexpectedly passed"));
-                not String.contains(combined, diagnostic) -> failure(
+                status == 0 -> failure(label.append(" unexpectedly passed"));
+                not combined.contains(diagnostic) -> failure(
                     String.concat([label, " did not contain expected diagnostic: ", diagnostic]),
                 );
                 true -> true
@@ -117,10 +111,7 @@ preflight(inputs: Inputs): Bool ->
     let package_command = without_helper(bounded(inputs, test_arguments(package_test)));
     let consumer_command =
         without_helper(
-            Process.with_environment(
-                bounded(inputs, test_arguments(consumer_test)),
-                [Process.environment_entry("LD_LIBRARY_PATH", library_path(inputs))],
-            ),
+            (bounded(inputs, test_arguments(consumer_test))).with_environment([Process.environment_entry("LD_LIBRARY_PATH", library_path(inputs))],),
         );
     if {
         not expect_failure(
@@ -133,16 +124,13 @@ preflight(inputs: Inputs): Bool ->
 
 unavailable_test(inputs: Inputs, label: String, path: String): Bool ->
     let command =
-        Process.with_environment(
-            bounded(inputs, test_arguments(path)),
-            [
+        (bounded(inputs, test_arguments(path))).with_environment([
                 Process.environment_entry(
                     "TERLAN_OPENCV_NATIVE_BOUNDARY_HELPER_PATH",
                     inputs.runtime_guard,
                 ),
                 Process.environment_entry("TERLAN_OPENCV_NATIVE_WORKER_PATH", inputs.native_worker),
-            ],
-        );
+            ],);
     expect_failure(
         label,
         "error[opencv.unavailable]: OpenCV native runtime is unavailable",
@@ -158,9 +146,9 @@ unavailable(inputs: Inputs): Bool ->
     }.
 
 run_package_test(inputs: Inputs, path: String): Bool ->
-    let _announced = println(String.append("running ", path));
+    let _announced = println(("running ").append(path));
     let command = with_runtime(bounded(inputs, test_arguments(path)), inputs);
-    let label = String.append("package test ", path);
+    let label = ("package test ").append(path);
     run_success(label, command).
 
 run_package_test_files(inputs: Inputs, paths: List[String]): Bool ->
@@ -168,7 +156,7 @@ run_package_test_files(inputs: Inputs, paths: List[String]): Bool ->
         [] -> true;
         [path | rest] ->
             if {
-                not String.ends_with(path, "Test.terl") -> run_package_test_files(inputs, rest);
+                not path.ends_with("Test.terl") -> run_package_test_files(inputs, rest);
                 not run_package_test(inputs, path) -> false;
                 true -> run_package_test_files(inputs, rest)
             }
@@ -191,7 +179,7 @@ package_tests(inputs: Inputs): Bool ->
 
 strip_trailing_newlines(value: String): String ->
     if {
-        String.ends_with(value, "\n") -> strip_trailing_newlines(String.utf8_slice(value, 0, String.byte_size(value) - 1));
+        value.ends_with("\n") -> strip_trailing_newlines(value.utf8_slice(0, value.byte_size() - 1));
         true -> value
     }.
 
@@ -211,11 +199,11 @@ check_sample_value(
     }.
 
 check_sample_row(line: String, rest: List[String], observed: List[String]): Bool ->
-    case {String.split(line, "\t"), observed} {
+    case {line.split("\t"), observed} {
         {[label, expected], [value | remaining]} ->
             check_sample_value(label, expected, value, rest, remaining);
-        {[label, _expected], []} -> failure(String.append("sample produced no output: ", label));
-        _ -> failure(String.append("invalid sample expectation row: ", line))
+        {[label, _expected], []} -> failure(("sample produced no output: ").append(label));
+        _ -> failure(("invalid sample expectation row: ").append(line))
     }.
 
 check_sample_rows(expectations: List[String], actual: List[String]): Bool ->
@@ -223,7 +211,7 @@ check_sample_rows(expectations: List[String], actual: List[String]): Bool ->
         {[], []} -> true;
         {["" | rest], observed} -> check_sample_rows(rest, observed);
         {[line | rest], observed} -> check_sample_row(line, rest, observed);
-        {[], [value | _rest]} -> failure(String.append("unexpected sample output: ", value))
+        {[], [value | _rest]} -> failure(("unexpected sample output: ").append(value))
     }.
 
 check_sample_application(source: String, output: Output): Bool ->
@@ -235,17 +223,17 @@ check_sample_application(source: String, output: Output): Bool ->
         };
     let status = output.status;
     if {
-        status != 0 -> failure(String.concat(["sample application exited with status ", Int.to_string(status)]));
+        status != 0 -> failure(String.concat(["sample application exited with status ", status.to_string()]));
         true -> check_sample_rows(
-            String.split(source, "\n"),
-            String.split(strip_trailing_newlines(output.stdout), "\n"),
+            source.split("\n"),
+            (strip_trailing_newlines(output.stdout)).split("\n"),
         )
     }.
 
 run_sample_application(inputs: Inputs, source: String): Bool ->
     let project = child(inputs.repository, "generated/samples");
     let command = with_runtime(bounded(inputs, ["run", project]), inputs);
-    case Process.run(command) {
+    case command.run() {
         Err(reason) -> failure(reason.message);
         Ok(output) -> check_sample_application(source, output)
     }.
@@ -262,7 +250,7 @@ run(inputs: Inputs): Bool ->
         "preflight" -> preflight(inputs);
         "unavailable" -> unavailable(inputs);
         "package" -> package_tests(inputs);
-        _ -> failure(String.append("unknown runtime check mode: ", inputs.mode))
+        _ -> failure(("unknown runtime check mode: ").append(inputs.mode))
     }.
 
 entry(): Bool ->

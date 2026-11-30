@@ -22,19 +22,19 @@ struct Inputs {
 
 child(parent: String, name: String): String ->
     if {
-        String.ends_with(parent, "/") -> String.append(parent, name);
+        parent.ends_with("/") -> parent.append(name);
         true -> String.concat([parent, "/", name])
     }.
 
 failure(message: String): Bool ->
-    let _printed = eprintln(String.append("error[opencv_fresh_workspace_check]: ", message));
+    let _printed = eprintln(("error[opencv_fresh_workspace_check]: ").append(message));
     false.
 
 bounded(program: String, arguments: List[String], working_directory: String): Command ->
-    let request = Process.with_arguments(Process.command(program), arguments);
-    let located = Process.with_working_directory(request, working_directory);
-    let timed = Process.with_timeout_ms(located, Process.limits().maximum_timeout_ms);
-    Process.with_output_limit_bytes(timed, 16_777_216).
+    let request = (Process.command(program)).with_arguments(arguments);
+    let located = request.with_working_directory(working_directory);
+    let timed = located.with_timeout_ms(Process.limits().maximum_timeout_ms);
+    timed.with_output_limit_bytes(16_777_216).
 
 print_output(output: Output): Unit ->
     let stdout = output.stdout;
@@ -54,12 +54,12 @@ check_output(label: String, output: Output): Bool ->
     let status = output.status;
     if {
         status == 0 -> true;
-        true -> failure(String.concat([label, " exited with status ", Int.to_string(status)]))
+        true -> failure(String.concat([label, " exited with status ", status.to_string()]))
     }.
 
 run_ok(program: String, arguments: List[String], working_directory: String): Bool ->
     let label = String.concat([program, " ", String.join(arguments, " ")]);
-    case Process.run(bounded(program, arguments, working_directory)) {
+    case (bounded(program, arguments, working_directory)).run() {
         Err(reason) -> failure(String.concat([label, ": ", reason.message]));
         Ok(output) -> check_output(label, output)
     }.
@@ -112,11 +112,11 @@ validate(inputs: Inputs): Bool ->
         not validate_path("OpenCV repository", inputs.opencv, "CMakeLists.txt") -> false;
         inputs.expected_commit == "" -> failure("expected OpenCV commit is empty");
         true -> case Path.from_string(inputs.report) {
-            Err(_reason) -> failure(String.append("report is not a valid path: ", inputs.report));
+            Err(_reason) -> failure(("report is not a valid path: ").append(inputs.report));
             Ok(report) ->
                 if {
                     report.is_absolute() -> true;
-                    true -> failure(String.append("report must be absolute: ", inputs.report))
+                    true -> failure(("report must be absolute: ").append(inputs.report))
                 }
         }
     }.
@@ -158,12 +158,9 @@ package_check(workspace: String): Bool ->
             "-C",
             package,
             "terlan-opencv-package-check",
-            String.append("OPENCV_SOURCE=", child(workspace, "opencv")),
-            String.append("TERLC=", child(compiler, "target/debug/terlc")),
-            String.append(
-                "CPP_METADATA_EXTRACTOR=",
-                child(compiler, "target/cpp-metadata-extractor/terlan-cpp-metadata-extractor"),
-            ),
+            ("OPENCV_SOURCE=").append(child(workspace, "opencv")),
+            ("TERLC=").append(child(compiler, "target/debug/terlc")),
+            ("CPP_METADATA_EXTRACTOR=").append(child(compiler, "target/cpp-metadata-extractor/terlan-cpp-metadata-extractor"),),
         ],
         workspace,
     ).
