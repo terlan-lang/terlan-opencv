@@ -5,7 +5,7 @@ module opencv_consumer.PoseChecks.
 
 import opencv.{Calib3d, Types}.
 
-import type opencv.Types.{CameraIntrinsics, DistortionCoefficients}.
+import opencv.Types.{CameraIntrinsics, DistortionCoefficients}.
 
 /**
  * Validates copied pose solving and refinement against synthetic observations.

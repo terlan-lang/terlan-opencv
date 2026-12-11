@@ -10,7 +10,7 @@ import std.io.Console.{eprintln, println}.
 import std.io.{Directory, File}.
 import std.system.{Arguments, Process}.
 
-import type std.system.Process.{Command, EnvironmentEntry, Output}.
+import std.system.Process.{Command, EnvironmentEntry, Output}.
 
 struct Inputs {
     mode: String,

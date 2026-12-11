@@ -10,7 +10,7 @@ import std.io.Directory.files_recursive_excluding.
 import std.io.File.exists.
 import std.system.{Arguments, Process}.
 
-import type std.system.Process.{Command, Output}.
+import std.system.Process.{Command, Output}.
 
 struct Context {
     compiler: String,
