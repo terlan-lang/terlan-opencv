@@ -1,4 +1,5 @@
 #!/usr/bin/env -S terlc run
+
 /**
  * Generates the native package and stages package-owned tests and samples.
  */
@@ -7,18 +8,17 @@ import std.core.Result.{Err, Ok}.
 import std.core.{Int, String, Unit}.
 import std.io.Console.{eprintln, println}.
 import std.io.{Directory, File}.
-import std.system.{Arguments, Process}.
-
 import std.system.Process.{Command, Output}.
+import std.system.{Arguments, Process}.
 
 child(parent: String, name: String): String ->
     if {
         parent.ends_with("/") -> parent.append(name);
-        true -> String.concat([parent, "/", name])
+        _ -> String.concat([parent, "/", name])
     }.
 
 failure(message: String): Bool ->
-    let _printed = eprintln(("error[opencv_generate]: ").append(message));
+    let _printed = eprintln("error[opencv_generate]: ".append(message));
     false.
 
 remove_tree_if_present(path: String): Bool ->
@@ -36,11 +36,11 @@ print_output(output: Output): Unit ->
     let _stdout =
         if {
             stdout == "" -> Unit;
-            true -> println(stdout)
+            _ -> println(stdout)
         };
     if {
         stderr == "" -> Unit;
-        true -> eprintln(stderr)
+        _ -> eprintln(stderr)
     }.
 
 check_output(output: Output): Bool ->
@@ -48,11 +48,11 @@ check_output(output: Output): Bool ->
     let status = output.status;
     if {
         status == 0 -> true;
-        true -> failure(String.concat(["terlc bind exited with status ", status.to_string()]))
+        _ -> failure(String.concat(["terlc bind exited with status ", status.to_string()]))
     }.
 
 run_command(compiler: String, repository: String, arguments: List[String]): Bool ->
-    let request = (Process.command(compiler)).with_arguments(arguments);
+    let request = Process.command(compiler).with_arguments(arguments);
     let located = request.with_working_directory(repository);
     let timed = located.with_timeout_ms(600_000);
     let command = timed.with_output_limit_bytes(16_777_216);
@@ -92,9 +92,9 @@ stage(repository: String, generated: String): Bool ->
     let generated_samples = child(generated, "samples/src/samples");
     if {
         not copy(
-    child(tests, "DnnDetectionChecks.terl"),
-    child(generated, "src/opencv/DnnDetectionChecks.terl"),
-) -> false;
+            child(tests, "DnnDetectionChecks.terl"),
+            child(generated, "src/opencv/DnnDetectionChecks.terl"),
+        ) -> false;
         not remove_tree_if_present(generated_tests) -> false;
         not create(child(generated, "tests")) -> false;
         not copy_tree(tests, generated_tests, []) -> false;
@@ -106,7 +106,7 @@ stage(repository: String, generated: String): Bool ->
         not remove_file(child(generated_samples, "CAPABILITIES.md")) -> false;
         not remove_file(child(generated_samples, "README.md")) -> false;
         not remove_file(child(generated_samples, "expected-output.tsv")) -> false;
-        true -> remove_file(child(generated_samples, "terlan.toml.template"))
+        _ -> remove_file(child(generated_samples, "terlan.toml.template"))
     }.
 
 run(compiler: String, repository: String): Bool ->
@@ -114,20 +114,23 @@ run(compiler: String, repository: String): Bool ->
     if {
         not remove_tree_if_present(generated) -> false;
         not run_command(
-    compiler,
-    repository,
-    [
-        "bind",
-        "cpp",
-        "--manifest",
-        child(repository, "bindings/opencv.native-binding.json"),
-        "--out",
-        generated,
-    ],
-) -> false;
-        true ->
-            run_command(compiler, repository, ["lint", "--fix", "--only", "TL0507", child(generated, "src")])
-                and stage(repository, generated)
+            compiler,
+            repository,
+            [
+                "bind",
+                "cpp",
+                "--manifest",
+                child(repository, "bindings/opencv.native-binding.json"),
+                "--out",
+                generated,
+            ],
+        ) -> false;
+        _ -> run_command(
+            compiler,
+            repository,
+            ["lint", "--fix", "--only", "TL0507", child(generated, "src")],
+        )
+            and stage(repository, generated)
     }.
 
 entry(): Bool ->

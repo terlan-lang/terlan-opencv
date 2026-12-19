@@ -1,4 +1,5 @@
 #!/usr/bin/env -S terlc run
+
 /**
  * Performs portable package workspace maintenance without a shell runner.
  */
@@ -11,7 +12,7 @@ import std.io.File.delete.
 import std.system.Arguments.
 
 failure(message: String): Bool ->
-    let _printed = eprintln(("error[opencv_workspace]: ").append(message));
+    let _printed = eprintln("error[opencv_workspace]: ".append(message));
     false.
 
 remove_directory(path: String): Bool ->
@@ -34,14 +35,14 @@ create_link(target: String, link: String): Bool ->
 child(parent: String, name: String): String ->
     if {
         parent.ends_with("/") -> parent.append(name);
-        true -> String.concat([parent, "/", name])
+        _ -> String.concat([parent, "/", name])
     }.
 
 clean(repository: String): Bool ->
     if {
         not remove_directory(child(repository, "generated")) -> false;
         not remove_directory(child(repository, "upstream/build")) -> false;
-        true -> remove_directory(child(repository, "upstream/install"))
+        _ -> remove_directory(child(repository, "upstream/install"))
     }.
 
 entry(): Bool ->

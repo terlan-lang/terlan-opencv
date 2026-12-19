@@ -1,4 +1,5 @@
 #!/usr/bin/env -S terlc run
+
 /**
  * Builds, replays, verifies, and consumes the relocatable OpenCV package
  * artifact without shell pipelines or command substitution.
@@ -8,9 +9,8 @@ import std.core.Result.{Err, Ok}.
 import std.core.{Int, String, Unit}.
 import std.io.Console.{eprintln, println}.
 import std.io.{Directory, File}.
-import std.system.{Arguments, Process}.
-
 import std.system.Process.{Command, EnvironmentEntry, Output}.
+import std.system.{Arguments, Process}.
 
 struct Inputs {
     mode: String,
@@ -37,15 +37,18 @@ capture_failed(): Captured ->
 child(parent: String, name: String): String ->
     if {
         parent.ends_with("/") -> parent.append(name);
-        true -> String.concat([parent, "/", name])
+        _ -> String.concat([parent, "/", name])
     }.
 
 failure(message: String): Bool ->
-    let _printed = eprintln(("error[opencv_package_artifact]: ").append(message));
+    let _printed = eprintln("error[opencv_package_artifact]: ".append(message));
     false.
 
+report_exit(label: String, status: Int): Bool ->
+    failure(String.concat([label, " exited with status ", status.to_string()])).
+
 bounded(program: String, arguments: List[String], directory: String): Command ->
-    let request = (Process.command(program)).with_arguments(arguments);
+    let request = Process.command(program).with_arguments(arguments);
     let located = request.with_working_directory(directory);
     let timed = located.with_timeout_ms(Process.limits().maximum_timeout_ms);
     timed.with_output_limit_bytes(16_777_216).
@@ -59,11 +62,11 @@ print_output(output: Output): Unit ->
     let _stdout =
         if {
             stdout == "" -> Unit;
-            true -> println(stdout)
+            _ -> println(stdout)
         };
     if {
         stderr == "" -> Unit;
-        true -> eprintln(stderr)
+        _ -> eprintln(stderr)
     }.
 
 check_output(label: String, output: Output): Bool ->
@@ -71,7 +74,7 @@ check_output(label: String, output: Output): Bool ->
     let status = output.status;
     if {
         status == 0 -> true;
-        true -> failure(String.concat([label, " exited with status ", status.to_string()]))
+        _ -> report_exit(label, status)
     }.
 
 run_ok(label: String, command: Command): Bool ->
@@ -85,13 +88,13 @@ captured_output(label: String, output: Output): Captured ->
     let _stderr =
         if {
             stderr == "" -> Unit;
-            true -> eprintln(stderr)
+            _ -> eprintln(stderr)
         };
     let status = output.status;
     if {
-        status != 0 -> let _reported = failure(String.concat([label, " exited with status ", status.to_string()]));
+        status != 0 -> let _reported = report_exit(label, status);
         capture_failed();
-        true -> captured_value(output.stdout)
+        _ -> captured_value(output.stdout)
     }.
 
 capture_stdout(label: String, command: Command): Captured ->
@@ -137,9 +140,9 @@ read_path(path: String): Captured ->
         Ok(contents) ->
             let value = contents.trim();
             if {
-                value == "" -> let _reported = failure(("empty artifact path file: ").append(path));
+                value == "" -> let _reported = failure("empty artifact path file: ".append(path));
                 capture_failed();
-                true -> captured_value(value)
+                _ -> captured_value(value)
             }
     }.
 
@@ -172,11 +175,11 @@ build_artifact(inputs: Inputs, destination: String): Captured ->
     let output = capture_stdout("package artifact build", command);
     if {
         not output.valid -> capture_failed();
-        true -> let archive = output.value.trim();
+        _ -> let archive = output.value.trim();
         if {
             archive == "" -> let _reported = failure("package artifact build returned an empty archive path");
             capture_failed();
-            true -> captured_value(archive)
+            _ -> captured_value(archive)
         }
     }.
 
@@ -233,7 +236,7 @@ write_built_artifact(inputs: Inputs): Bool ->
     let archive = build_artifact(inputs, inputs.artifact_directory);
     if {
         not archive.valid -> false;
-        true -> write(child(inputs.artifact_directory, "artifact.path"), archive.value)
+        _ -> write(child(inputs.artifact_directory, "artifact.path"), archive.value)
     }.
 
 build(inputs: Inputs): Bool ->
@@ -247,7 +250,7 @@ build(inputs: Inputs): Bool ->
         not run_ok("native boundary helper build", helper_build) -> false;
         not run_ok("runtime guard build", guard_build) -> false;
         not create(inputs.artifact_directory) -> false;
-        true -> write_built_artifact(inputs)
+        _ -> write_built_artifact(inputs)
     }.
 
 checksum(inputs: Inputs, archive: String): Bool ->
@@ -265,18 +268,18 @@ prepare_smoke(inputs: Inputs, smoke: String): Bool ->
         not create(child(package_source, "src/opencv")) -> false;
         not copy(child(inputs.repository, "terlan.toml"), child(package_source, "terlan.toml")) -> false;
         not copy(
-    child(inputs.repository, "tests/artifact_consumer/src/example/Threshold.terl"),
-    child(smoke, "src/example/Threshold.terl"),
-) -> false;
+            child(inputs.repository, "tests/artifact_consumer/src/example/Threshold.terl"),
+            child(smoke, "src/example/Threshold.terl"),
+        ) -> false;
         not copy(
-    child(inputs.repository, "tests/artifact_consumer/src/example/CodecRoundTrip.terl"),
-    child(smoke, "src/example/CodecRoundTrip.terl"),
-) -> false;
+            child(inputs.repository, "tests/artifact_consumer/src/example/CodecRoundTrip.terl"),
+            child(smoke, "src/example/CodecRoundTrip.terl"),
+        ) -> false;
         not copy(
-    child(inputs.repository, "tests/artifact_consumer/tests/example/ThresholdTest.terl"),
-    child(smoke, "tests/example/ThresholdTest.terl"),
-) -> false;
-        true -> copy(
+            child(inputs.repository, "tests/artifact_consumer/tests/example/ThresholdTest.terl"),
+            child(smoke, "tests/example/ThresholdTest.terl"),
+        ) -> false;
+        _ -> copy(
             child(
                 inputs.repository,
                 "tests/artifact_consumer/tests/example/CodecRoundTripTest.terl",
@@ -289,7 +292,7 @@ capture_revision(package_source: String): Captured ->
     let revision = capture_stdout("git revision", bounded("git", ["rev-parse", "HEAD"], package_source));
     if {
         not revision.valid -> capture_failed();
-        true -> captured_value(revision.value.trim())
+        _ -> captured_value(revision.value.trim())
     }.
 
 initialize_package_source(inputs: Inputs, smoke: String): Captured ->
@@ -315,7 +318,7 @@ initialize_package_source(inputs: Inputs, smoke: String): Captured ->
         not run_ok("git init", init) -> capture_failed();
         not run_ok("git add", add) -> capture_failed();
         not run_ok("git commit", commit) -> capture_failed();
-        true -> capture_revision(package_source)
+        _ -> capture_revision(package_source)
     }.
 
 write_consumer_toml(inputs: Inputs, smoke: String, revision: String): Bool ->
@@ -337,26 +340,29 @@ consume(inputs: Inputs, smoke: String, archive: String): Bool ->
             inputs.repository,
         );
     let test =
-        (bounded(
-                inputs.compiler,
-                ["test", child(smoke, "tests"), "--target", "terlan-vm"],
-                inputs.repository,
-            )).without_environment([
-                "LD_LIBRARY_PATH",
-                "TERLAN_OPENCV_NATIVE_BOUNDARY_HELPER_PATH",
-                "TERLAN_OPENCV_NATIVE_WORKER_PATH",
-            ],);
+        bounded(
+            inputs.compiler,
+            ["test", child(smoke, "tests"), "--target", "terlan-vm"],
+            inputs.repository,
+        )
+            .without_environment(
+                [
+                    "LD_LIBRARY_PATH",
+                    "TERLAN_OPENCV_NATIVE_BOUNDARY_HELPER_PATH",
+                    "TERLAN_OPENCV_NATIVE_WORKER_PATH",
+                ],
+            );
     if {
         not run_ok("artifact package fetch", fetch) -> false;
         not remove_if_present(child(smoke, "package-source")) -> false;
-        true -> run_ok("artifact consumer tests", test)
+        _ -> run_ok("artifact consumer tests", test)
     }.
 
 replay(inputs: Inputs, archive: String): Captured ->
     if {
         not remove_if_present(inputs.replay_directory) -> capture_failed();
         not create(inputs.replay_directory) -> capture_failed();
-        true -> build_artifact(inputs, inputs.replay_directory)
+        _ -> build_artifact(inputs, inputs.replay_directory)
     }.
 
 finish_smoke(inputs: Inputs, smoke: String, archive: String): Bool ->
@@ -364,7 +370,7 @@ finish_smoke(inputs: Inputs, smoke: String, archive: String): Bool ->
     if {
         not revision.valid -> false;
         not write_consumer_toml(inputs, smoke, revision.value) -> false;
-        true -> consume(inputs, smoke, archive)
+        _ -> consume(inputs, smoke, archive)
     }.
 
 verify_replay(
@@ -382,7 +388,7 @@ verify_replay(
         not run_ok("artifact reproducibility", comparison) -> false;
         not run_ok("artifact verification", verification) -> false;
         not prepare_smoke(inputs, smoke) -> false;
-        true -> finish_smoke(inputs, smoke, archive)
+        _ -> finish_smoke(inputs, smoke, archive)
     }.
 
 check_archive(inputs: Inputs, archive: String): Bool ->
@@ -390,10 +396,10 @@ check_archive(inputs: Inputs, archive: String): Bool ->
     let extract = child(inputs.artifact_directory, "extracted");
     if {
         not checksum(inputs, archive) -> false;
-        true -> let replayed = replay(inputs, archive);
+        _ -> let replayed = replay(inputs, archive);
         if {
             not replayed.valid -> false;
-            true -> verify_replay(inputs, archive, replayed.value, extract, smoke)
+            _ -> verify_replay(inputs, archive, replayed.value, extract, smoke)
         }
     }.
 
@@ -401,14 +407,14 @@ check(inputs: Inputs): Bool ->
     let archive = read_path(child(inputs.artifact_directory, "artifact.path"));
     if {
         not archive.valid -> false;
-        true -> check_archive(inputs, archive.value)
+        _ -> check_archive(inputs, archive.value)
     }.
 
 run(inputs: Inputs): Bool ->
     case inputs.mode {
         "build" -> build(inputs);
         "check" -> check(inputs);
-        _ -> failure(("unknown package artifact mode: ").append(inputs.mode))
+        _ -> failure("unknown package artifact mode: ".append(inputs.mode))
     }.
 
 entry(): Bool ->

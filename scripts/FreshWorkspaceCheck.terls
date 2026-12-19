@@ -1,4 +1,5 @@
 #!/usr/bin/env -S terlc run
+
 /**
  * Reproduces the OpenCV package gate from immutable repository snapshots and
  * records promotion evidence only after the external consumer succeeds.
@@ -8,9 +9,8 @@ import std.core.Result.{Err, Ok}.
 import std.core.{Int, String, Unit}.
 import std.io.Console.{eprintln, println}.
 import std.io.{Directory, File, Path}.
-import std.system.{Arguments, Process}.
-
 import std.system.Process.{Command, Output}.
+import std.system.{Arguments, Process}.
 
 struct Inputs {
     compiler: String,
@@ -23,15 +23,15 @@ struct Inputs {
 child(parent: String, name: String): String ->
     if {
         parent.ends_with("/") -> parent.append(name);
-        true -> String.concat([parent, "/", name])
+        _ -> String.concat([parent, "/", name])
     }.
 
 failure(message: String): Bool ->
-    let _printed = eprintln(("error[opencv_fresh_workspace_check]: ").append(message));
+    let _printed = eprintln("error[opencv_fresh_workspace_check]: ".append(message));
     false.
 
 bounded(program: String, arguments: List[String], working_directory: String): Command ->
-    let request = (Process.command(program)).with_arguments(arguments);
+    let request = Process.command(program).with_arguments(arguments);
     let located = request.with_working_directory(working_directory);
     let timed = located.with_timeout_ms(Process.limits().maximum_timeout_ms);
     timed.with_output_limit_bytes(16_777_216).
@@ -42,11 +42,11 @@ print_output(output: Output): Unit ->
     let _stdout =
         if {
             stdout == "" -> Unit;
-            true -> println(stdout)
+            _ -> println(stdout)
         };
     if {
         stderr == "" -> Unit;
-        true -> eprintln(stderr)
+        _ -> eprintln(stderr)
     }.
 
 check_output(label: String, output: Output): Bool ->
@@ -54,12 +54,12 @@ check_output(label: String, output: Output): Bool ->
     let status = output.status;
     if {
         status == 0 -> true;
-        true -> failure(String.concat([label, " exited with status ", status.to_string()]))
+        _ -> failure(String.concat([label, " exited with status ", status.to_string()]))
     }.
 
 run_ok(program: String, arguments: List[String], working_directory: String): Bool ->
     let label = String.concat([program, " ", String.join(arguments, " ")]);
-    case (bounded(program, arguments, working_directory)).run() {
+    case bounded(program, arguments, working_directory).run() {
         Err(reason) -> failure(String.concat([label, ": ", reason.message]));
         Ok(output) -> check_output(label, output)
     }.
@@ -91,7 +91,7 @@ promotion_arguments(inputs: Inputs, report: String, verified: Bool): List[String
         ];
     if {
         verified -> append_strings(base, ["--verified"]);
-        true -> base
+        _ -> base
     }.
 
 validate_path(label: String, path: String, marker: String): Bool ->
@@ -101,7 +101,7 @@ validate_path(label: String, path: String, marker: String): Bool ->
             if {
                 not parsed.is_absolute() -> failure(String.concat([label, " must be absolute: ", path]));
                 not File.exists(child(path, marker)) -> failure(String.concat([label, " is missing ", marker, ": ", path]));
-                true -> true
+                _ -> true
             }
     }.
 
@@ -111,12 +111,12 @@ validate(inputs: Inputs): Bool ->
         not validate_path("package repository", inputs.package, "tools/promotion_check/Cargo.toml") -> false;
         not validate_path("OpenCV repository", inputs.opencv, "CMakeLists.txt") -> false;
         inputs.expected_commit == "" -> failure("expected OpenCV commit is empty");
-        true -> case Path.from_string(inputs.report) {
-            Err(_reason) -> failure(("report is not a valid path: ").append(inputs.report));
+        _ -> case Path.from_string(inputs.report) {
+            Err(_reason) -> failure("report is not a valid path: ".append(inputs.report));
             Ok(report) ->
                 if {
                     report.is_absolute() -> true;
-                    true -> failure(("report must be absolute: ").append(inputs.report))
+                    _ -> failure("report must be absolute: ".append(inputs.report))
                 }
         }
     }.
@@ -130,23 +130,23 @@ build_compiler(workspace: String): Bool ->
     let extractor_build = child(compiler, "target/cpp-metadata-extractor");
     if {
         not run_ok(
-    "cargo",
-    [
-        "build",
-        "--quiet",
-        "--manifest-path",
-        child(compiler, "Cargo.toml"),
-        "-p",
-        "terlan",
-        "--bin",
-        "terlc",
-        "--bin",
-        "terlan-vm",
-    ],
-    workspace,
-) -> false;
+            "cargo",
+            [
+                "build",
+                "--quiet",
+                "--manifest-path",
+                child(compiler, "Cargo.toml"),
+                "-p",
+                "terlan",
+                "--bin",
+                "terlc",
+                "--bin",
+                "terlan-vm",
+            ],
+            workspace,
+        ) -> false;
         not run_ok("cmake", ["-S", extractor_source, "-B", extractor_build], workspace) -> false;
-        true -> run_ok("cmake", ["--build", extractor_build, "--parallel"], workspace)
+        _ -> run_ok("cmake", ["--build", extractor_build, "--parallel"], workspace)
     }.
 
 package_check(workspace: String): Bool ->
@@ -158,9 +158,12 @@ package_check(workspace: String): Bool ->
             "-C",
             package,
             "terlan-opencv-package-check",
-            ("OPENCV_SOURCE=").append(child(workspace, "opencv")),
-            ("TERLC=").append(child(compiler, "target/debug/terlc")),
-            ("CPP_METADATA_EXTRACTOR=").append(child(compiler, "target/cpp-metadata-extractor/terlan-cpp-metadata-extractor"),),
+            "OPENCV_SOURCE=".append(child(workspace, "opencv")),
+            "TERLC=".append(child(compiler, "target/debug/terlc")),
+            "CPP_METADATA_EXTRACTOR="
+                .append(
+                    child(compiler, "target/cpp-metadata-extractor/terlan-cpp-metadata-extractor"),
+                ),
         ],
         workspace,
     ).
@@ -175,14 +178,14 @@ execute(inputs: Inputs, workspace: String): Bool ->
         not build_compiler(workspace) -> false;
         not package_check(workspace) -> false;
         not run_ok("cargo", promotion_arguments(inputs, inputs.report, true), inputs.package) -> false;
-        true -> let _printed = println("opencv-fresh-workspace-check: consumer reproduced from committed revisions");
+        _ -> let _printed = println("opencv-fresh-workspace-check: consumer reproduced from committed revisions");
         true
     }.
 
 run(inputs: Inputs): Bool ->
     if {
         not validate(inputs) -> false;
-        true -> case Directory.create_temporary("terlan-opencv-fresh-workspace.") {
+        _ -> case Directory.create_temporary("terlan-opencv-fresh-workspace.") {
             Err(reason) -> failure(reason.message);
             Ok(workspace) ->
                 let valid = execute(inputs, workspace);

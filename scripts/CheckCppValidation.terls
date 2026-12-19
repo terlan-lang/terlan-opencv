@@ -1,4 +1,5 @@
 #!/usr/bin/env -S terlc run
+
 /**
  * Compiles and executes the header-only C++ validation fixtures in isolated
  * temporary outputs.
@@ -8,9 +9,8 @@ import std.core.Result.{Err, Ok}.
 import std.core.{Int, String, Unit}.
 import std.io.Console.{eprintln, println}.
 import std.io.Directory.
-import std.system.{Arguments, Process}.
-
 import std.system.Process.{Command, Output}.
+import std.system.{Arguments, Process}.
 
 struct Fixture {
     name: String,
@@ -21,15 +21,15 @@ struct Fixture {
 child(parent: String, name: String): String ->
     if {
         parent.ends_with("/") -> parent.append(name);
-        true -> String.concat([parent, "/", name])
+        _ -> String.concat([parent, "/", name])
     }.
 
 failure(message: String): Bool ->
-    let _printed = eprintln(("error[opencv_cpp_validation]: ").append(message));
+    let _printed = eprintln("error[opencv_cpp_validation]: ".append(message));
     false.
 
 command(program: String, arguments: List[String], repository: String): Command ->
-    let request = (Process.command(program)).with_arguments(arguments);
+    let request = Process.command(program).with_arguments(arguments);
     let located = request.with_working_directory(repository);
     let timed = located.with_timeout_ms(600_000);
     timed.with_output_limit_bytes(16_777_216).
@@ -40,11 +40,11 @@ print_output(output: Output): Unit ->
     let _stdout =
         if {
             stdout == "" -> Unit;
-            true -> println(stdout)
+            _ -> println(stdout)
         };
     if {
         stderr == "" -> Unit;
-        true -> eprintln(stderr)
+        _ -> eprintln(stderr)
     }.
 
 check_output(label: String, output: Output): Bool ->
@@ -52,12 +52,12 @@ check_output(label: String, output: Output): Bool ->
     let status = output.status;
     if {
         status == 0 -> true;
-        true -> failure(String.concat([label, " exited with status ", status.to_string()]))
+        _ -> failure(String.concat([label, " exited with status ", status.to_string()]))
     }.
 
 run_ok(program: String, arguments: List[String], repository: String): Bool ->
     let label = String.concat([program, " ", String.join(arguments, " ")]);
-    case (command(program, arguments, repository)).run() {
+    case command(program, arguments, repository).run() {
         Err(reason) -> failure(String.concat([label, ": ", reason.message]));
         Ok(output) -> check_output(label, output)
     }.
@@ -70,14 +70,14 @@ compiler_arguments(repository: String, output: String, fixture: Fixture): List[S
             "-Wextra",
             "-Wpedantic",
             "-Werror",
-            ("-I").append(child(repository, "bindings/cpp")),
+            "-I".append(child(repository, "bindings/cpp")),
             child(repository, fixture.source),
             "-o",
             output,
         ];
     if {
         fixture.pthread -> ["-pthread" | base];
-        true -> base
+        _ -> base
     }.
 
 check_fixtures(
@@ -93,7 +93,7 @@ check_fixtures(
             if {
                 not run_ok(compiler, compiler_arguments(repository, output, fixture), repository) -> false;
                 not run_ok(output, [], repository) -> false;
-                true -> check_fixtures(compiler, repository, temporary, rest)
+                _ -> check_fixtures(compiler, repository, temporary, rest)
             }
     }.
 

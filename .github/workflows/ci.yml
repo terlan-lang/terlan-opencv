@@ -28,23 +28,24 @@ jobs:
       - name: Install fixture and C++ tools
         run: |
           sudo apt-get update
-          sudo apt-get install --yes g++ protobuf-compiler zstd
+          sudo apt-get install --yes g++ libpq-dev protobuf-compiler zstd
 
-      - name: Checkout pinned Terlan compiler
-        run: |
-          repository=$(sed -n 's/^repository = "\(.*\)"$/\1/p' upstream/terlan.lock.toml)
-          revision=$(sed -n 's/^commit = "\(.*\)"$/\1/p' upstream/terlan.lock.toml)
-          test -n "$repository"
-          test -n "$revision"
-          git init --quiet _build/terlan
-          git -C _build/terlan remote add origin "$repository"
-          git -C _build/terlan fetch --quiet --depth 1 origin "$revision"
-          git -C _build/terlan checkout --quiet --detach FETCH_HEAD
+      - name: Checkout Terlan main
+        uses: actions/checkout@v4
+        with:
+          repository: terlan-lang/terlan
+          ref: main
+          path: _build/terlan
+          persist-credentials: false
 
-      - name: Build pinned Terlan script runner
+      - name: Build matching compiler tools
+        env:
+          CARGO_PROFILE_DEV_DEBUG: "0"
+          CARGO_INCREMENTAL: "0"
         run: |
-          cargo build --quiet --manifest-path _build/terlan/Cargo.toml \
-            -p terlan --bin terlc --bin terlan-vm
+          cargo build --locked --manifest-path _build/terlan/Cargo.toml \
+            -p terlan --no-default-features --features native-codegen,postgres-libpq \
+            --bin terlc --bin terlan-vm --bin terlan-native-worker
 
       - name: Validate package-owned contracts
         run: |

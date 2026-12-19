@@ -16,10 +16,10 @@ execution that require the OpenCV source and runtime.
 - promotion revision tooling;
 - every registered package-owned Terlan script.
 
-This job builds the reviewed compiler and VM revision from
-`upstream/terlan.lock.toml` to check and run package-owned scripts. It does not
-download OpenCV or execute the native package. Those operations belong to
-promotion and release jobs with reviewed immutable inputs.
+The job checks out Terlan main once and builds the compiler, VM and native
+worker from that checkout. This catches changes to script syntax, formatting
+and runtime contracts before package promotion. Native OpenCV execution runs
+separately during promotion and release validation.
 
 ## Promotion
 
@@ -30,7 +30,7 @@ The package-owned `scripts/FreshWorkspaceCheck.terls` runner writes verified
 evidence only after the consumer succeeds and removes its temporary workspace
 on success or failure.
 
-CI must not substitute a moving compiler branch for this contract.
+Promotion requires exact revisions for every input.
 
 ## Package Release
 
