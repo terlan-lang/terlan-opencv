@@ -3,6 +3,7 @@
  */
 module opencv_consumer.Pipeline.
 
+import opencv.Types.{Bgr, BgrToGray, BinaryThreshold, Bmp, Clockwise90, Constant, Eight, Equal, Four, Gray, Grayscale, Horizontal, Mean, Nearest, Open}.
 import opencv.{Calib3d, Codecs, Components, Contours, Features, Imgproc, Mat, Types}.
 import opencv_consumer.{DnnChecks, MlChecks, PoseChecks}.
 import std.collections.List.{length}.
@@ -15,7 +16,7 @@ import std.vm.Bytes.
  */
 pub execute(): Bool ->
     let source = Bytes.from_list([0, 0, 0, 255, 255, 255, 0, 0, 255, 0, 255, 0]);
-    let mat = Mat.from_u8(source, 2, 2, Atom["bgr"]);
+    let mat = Mat.from_u8(source, 2, 2, Bgr);
     let channel_means = Imgproc.mean_channels(mat);
     let channel_stddevs = Imgproc.stddev_channels(mat);
     let channel_nonzero_counts = Imgproc.non_zero_counts(mat);
@@ -24,7 +25,7 @@ pub execute(): Bool ->
     let blue_channel = Imgproc.extract_channel(mat, 0);
     let green_channel = Imgproc.extract_channel(mat, 1);
     let red_channel = Imgproc.extract_channel(mat, 2);
-    let channel_equality = Imgproc.compare_mask(red_channel, blue_channel, Atom["equal"]);
+    let channel_equality = Imgproc.compare_mask(red_channel, blue_channel, Equal);
     let channel_gradient_magnitude = Imgproc.gradient_magnitude(red_channel, blue_channel);
     let merged_bgr = Imgproc.merge_bgr(blue_channel, green_channel, red_channel);
     let replaced_red = Imgproc.replace_channel(mat, blue_channel, 2);
@@ -60,7 +61,7 @@ pub execute(): Bool ->
             and Mat.to_u8(replaced_red).to_list() == [0, 0, 0, 255, 255, 255, 0, 0, 0, 0, 255, 0]
             and Mat.to_u8(mat).to_list() == source.to_list()
             and Mat.to_u8(blue_channel).to_list() == [0, 255, 0, 0];
-    let zero_mat = Mat.zeros(2, 2, Atom["bgr"]);
+    let zero_mat = Mat.zeros(2, 2, Bgr);
     let selected_channels = Imgproc.select_mask(mat, zero_mat, channel_equality);
     let mask_selection_valid =
         Mat.rows(selected_channels) == 2
@@ -70,9 +71,9 @@ pub execute(): Bool ->
             and Mat.to_u8(mat).to_list() == source.to_list()
             and Mat.to_u8(zero_mat).to_list() == [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
             and Mat.to_u8(channel_equality).to_list() == [255, 255, 0, 255];
-    let blend_first = Mat.from_u8(Bytes.from_list([200, 200, 200]), 1, 3, Atom["gray"]);
-    let blend_second = Mat.from_u8(Bytes.from_list([100, 100, 100]), 1, 3, Atom["gray"]);
-    let blend_weights = Mat.from_u8(Bytes.from_list([0, 128, 255]), 1, 3, Atom["gray"]);
+    let blend_first = Mat.from_u8(Bytes.from_list([200, 200, 200]), 1, 3, Gray);
+    let blend_second = Mat.from_u8(Bytes.from_list([100, 100, 100]), 1, 3, Gray);
+    let blend_weights = Mat.from_u8(Bytes.from_list([0, 128, 255]), 1, 3, Gray);
     let mask_blended = Imgproc.blend_mask(blend_first, blend_second, blend_weights);
     let blend_mask_valid =
         Mat.to_u8(mask_blended).to_list() == [100, 150, 200]
@@ -109,7 +110,7 @@ pub execute(): Bool ->
             and Mat.rows(concatenated_vertical) == 4
             and Mat.cols(concatenated_vertical) == 2
             and Mat.to_u8(concatenated_vertical).to_list() == [0, 0, 0, 255, 255, 255, 0, 0, 255, 0, 255, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
-    let transpose_source = Mat.from_u8(Bytes.from_list([1, 2, 3, 4, 5, 6]), 2, 3, Atom["gray"]);
+    let transpose_source = Mat.from_u8(Bytes.from_list([1, 2, 3, 4, 5, 6]), 2, 3, Gray);
     let transposed = Imgproc.transpose(transpose_source);
     let transpose_valid =
         Mat.rows(transposed) == 3
@@ -130,15 +131,15 @@ pub execute(): Bool ->
     let absolute_difference = Imgproc.abs_diff(mat, zero_mat);
     let aliased_difference = Imgproc.abs_diff(mat, mat);
     let weighted = Imgproc.add_weighted(mat, zero_mat, 0.25, 0.75, 10.0);
-    let mask = Mat.from_u8(Bytes.from_list([255, 0, 0, 255]), 2, 2, Atom["gray"]);
+    let mask = Mat.from_u8(Bytes.from_list([255, 0, 0, 255]), 2, 2, Gray);
     let masked = Imgproc.apply_mask(mat, mask);
-    let grayscale = Imgproc.cvt_color(mat, Atom["bgr_to_gray"]);
-    let otsu_source = Mat.from_u8(Bytes.from_list([0, 0, 255, 255]), 2, 2, Atom["gray"]);
-    let otsu_thresholded = Imgproc.otsu_threshold(otsu_source, 200.0, Atom["binary_threshold"]);
+    let grayscale = Imgproc.cvt_color(mat, BgrToGray);
+    let otsu_source = Mat.from_u8(Bytes.from_list([0, 0, 255, 255]), 2, 2, Gray);
+    let otsu_thresholded = Imgproc.otsu_threshold(otsu_source, 200.0, BinaryThreshold);
     let otsu_valid =
         Mat.to_u8(otsu_thresholded).to_list() == [0, 0, 200, 200]
             and Mat.to_u8(otsu_source).to_list() == [0, 0, 255, 255];
-    let triangle_thresholded = Imgproc.triangle_threshold(otsu_source, 200.0, Atom["binary_threshold"]);
+    let triangle_thresholded = Imgproc.triangle_threshold(otsu_source, 200.0, BinaryThreshold);
     let triangle_valid =
         Mat.to_u8(triangle_thresholded).to_list() == [0, 0, 200, 200]
             and Mat.to_u8(otsu_source).to_list() == [0, 0, 255, 255];
@@ -167,7 +168,7 @@ pub execute(): Bool ->
             and Mat.channels(adaptive_equalized) == 1
             and Mat.to_u8(grayscale).to_list() == [0, 255, 76, 150];
     let histogram = Imgproc.histogram(grayscale);
-    let component_mask = Mat.from_u8(Bytes.from_list([0, 255, 0, 0, 255, 0, 0, 0, 255]), 3, 3, Atom["gray"]);
+    let component_mask = Mat.from_u8(Bytes.from_list([0, 255, 0, 0, 255, 0, 0, 0, 255]), 3, 3, Gray);
     let component_bounds = Imgproc.non_zero_bounds(component_mask);
     let non_zero_bounds_valid =
         component_bounds == [1, 0, 2, 3]
@@ -240,7 +241,7 @@ pub execute(): Bool ->
             ),
             7,
             7,
-            Atom["gray"],
+            Gray,
         );
     let line_segments = Imgproc.line_segments(line_mask, 3, 4, 0);
     let line_segments_valid =
@@ -301,7 +302,7 @@ pub execute(): Bool ->
             Bytes.from_list([1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1]),
             3,
             5,
-            Atom["gray"],
+            Gray,
         );
     let drawn_line = Imgproc.draw_line(draw_source, 0, 1, 4, 1, 7, 1);
     let draw_line_valid =
@@ -345,7 +346,7 @@ pub execute(): Bool ->
             ),
             5,
             6,
-            Atom["gray"],
+            Gray,
         );
     let drawn_rectangle = Imgproc.draw_rectangle(rectangle_source, 1, 1, 4, 3, 7, 1);
     let draw_rectangle_valid =
@@ -358,7 +359,7 @@ pub execute(): Bool ->
             ),
             5,
             5,
-            Atom["gray"],
+            Gray,
         );
     let drawn_circle = Imgproc.draw_circle(circle_source, 2, 2, 1, 9, 1);
     let draw_circle_valid =
@@ -402,7 +403,7 @@ pub execute(): Bool ->
             ),
             5,
             6,
-            Atom["gray"],
+            Gray,
         );
     let filled_rectangle = Imgproc.fill_rectangle(fill_source, 1, 1, 4, 3, 7);
     let fill_rectangle_valid =
@@ -415,19 +416,19 @@ pub execute(): Bool ->
             ),
             5,
             5,
-            Atom["gray"],
+            Gray,
         );
     let filled_circle = Imgproc.fill_circle(circle_fill_source, 2, 2, 1, 9);
     let fill_circle_valid =
         Mat.to_u8(filled_circle).to_list() == [1, 1, 1, 1, 1, 1, 1, 9, 1, 1, 1, 9, 9, 9, 1, 1, 1, 9, 1, 1, 1, 1, 1, 1, 1]
             and Mat.to_u8(circle_fill_source).to_list() == [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1];
-    let invert_source = Mat.from_u8(Bytes.from_list([0, 10, 20, 255, 128, 64]), 1, 2, Atom["bgr"]);
+    let invert_source = Mat.from_u8(Bytes.from_list([0, 10, 20, 255, 128, 64]), 1, 2, Bgr);
     let inverted = Imgproc.invert(invert_source);
     let invert_valid =
         Mat.to_u8(inverted).to_list() == [255, 245, 235, 0, 127, 191]
             and Mat.to_u8(invert_source).to_list() == [0, 10, 20, 255, 128, 64];
-    let bitwise_first = Mat.from_u8(Bytes.from_list([0, 15, 240, 170, 85, 255]), 1, 2, Atom["bgr"]);
-    let bitwise_second = Mat.from_u8(Bytes.from_list([255, 51, 15, 85, 170, 0]), 1, 2, Atom["bgr"]);
+    let bitwise_first = Mat.from_u8(Bytes.from_list([0, 15, 240, 170, 85, 255]), 1, 2, Bgr);
+    let bitwise_second = Mat.from_u8(Bytes.from_list([255, 51, 15, 85, 170, 0]), 1, 2, Bgr);
     let bitwise_and = Imgproc.bitwise_and(bitwise_first, bitwise_second);
     let bitwise_or = Imgproc.bitwise_or(bitwise_first, bitwise_second);
     let bitwise_xor = Imgproc.bitwise_xor(bitwise_first, bitwise_second);
@@ -444,7 +445,7 @@ pub execute(): Bool ->
             ),
             5,
             5,
-            Atom["gray"],
+            Gray,
         );
     let drawn_cross = Imgproc.draw_cross(cross_source, 2, 2, 3, 9, 1);
     let draw_cross_valid =
@@ -457,7 +458,7 @@ pub execute(): Bool ->
             ),
             5,
             5,
-            Atom["gray"],
+            Gray,
         );
     let drawn_ellipse = Imgproc.draw_ellipse(ellipse_source, 2, 2, 1, 1, 9, 1);
     let filled_ellipse = Imgproc.fill_ellipse(ellipse_source, 2, 2, 1, 1, 9);
@@ -479,7 +480,7 @@ pub execute(): Bool ->
     let non_zero_triangle_valid =
         component_triangle == [1.0, 0.0, 2.0, 2.0, 1.0, 1.0]
             and Mat.to_u8(component_mask).to_list() == [0, 255, 0, 0, 255, 0, 0, 0, 255];
-    let fit_line_mask = Mat.from_u8(Bytes.from_list([2, 7, 9]), 1, 3, Atom["gray"]);
+    let fit_line_mask = Mat.from_u8(Bytes.from_list([2, 7, 9]), 1, 3, Gray);
     let fitted_line = Imgproc.non_zero_fit_line(fit_line_mask);
     let fit_line_valid =
         fitted_line.length() == 4
@@ -496,7 +497,7 @@ pub execute(): Bool ->
             ),
             5,
             5,
-            Atom["gray"],
+            Gray,
         );
     let fitted_ellipse = Imgproc.non_zero_fit_ellipse(fit_ellipse_mask);
     let fit_ellipse_valid =
@@ -510,7 +511,7 @@ pub execute(): Bool ->
             and fitted_ellipse[4] >= 0.0
             and fitted_ellipse[4] < 180.0
             and Mat.to_u8(fit_ellipse_mask).to_list() == [0, 0, 1, 0, 0, 0, 2, 0, 3, 0, 4, 0, 0, 0, 5, 0, 6, 0, 7, 0, 0, 0, 8, 0, 0];
-    let hull_mask = Mat.from_u8(Bytes.from_list([1, 0, 2, 0, 9, 0, 3, 0, 4]), 3, 3, Atom["gray"]);
+    let hull_mask = Mat.from_u8(Bytes.from_list([1, 0, 2, 0, 9, 0, 3, 0, 4]), 3, 3, Gray);
     let component_hull = Imgproc.non_zero_convex_hull(hull_mask);
     let non_zero_hull_valid =
         component_hull == [0, 0, 2, 0, 2, 2, 0, 2]
@@ -523,7 +524,7 @@ pub execute(): Bool ->
     let non_zero_box_valid =
         component_box == [0.0, 0.0, 2.0, 0.0, 2.0, 2.0, 0.0, 2.0]
             and Mat.to_u8(hull_mask).to_list() == [1, 0, 2, 0, 9, 0, 3, 0, 4];
-    let filled_component_mask = Imgproc.flood_fill(component_mask, 1, 1, 128, Atom["eight"]);
+    let filled_component_mask = Imgproc.flood_fill(component_mask, 1, 1, 128, Eight);
     let flood_fill_valid =
         Mat.to_u8(filled_component_mask).to_list() == [0, 128, 0, 0, 128, 0, 0, 0, 128]
             and Mat.to_u8(component_mask).to_list() == [0, 255, 0, 0, 255, 0, 0, 0, 255];
@@ -535,8 +536,8 @@ pub execute(): Bool ->
     let euclidean_distance_valid =
         component_euclidean_distances == [0.0, 1.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0]
             and Mat.to_u8(component_mask).to_list() == [0, 255, 0, 0, 255, 0, 0, 0, 255];
-    let components_four = Imgproc.connected_components(component_mask, Atom["four"]);
-    let components_eight = Imgproc.connected_components(component_mask, Atom["eight"]);
+    let components_four = Imgproc.connected_components(component_mask, Four);
+    let components_eight = Imgproc.connected_components(component_mask, Eight);
     let components_valid =
         Components.foreground_count(components_four) == 2
             and Components.labels(components_four) == [0, 1, 0, 0, 1, 0, 0, 0, 2]
@@ -585,7 +586,7 @@ pub execute(): Bool ->
             ),
             5,
             5,
-            Atom["gray"],
+            Gray,
         );
     let contours = Imgproc.find_external_contours(contour_mask);
     let hu_moments = Imgproc.hu_moments(contour_mask);
@@ -648,11 +649,11 @@ pub execute(): Bool ->
             and hu_moments[0] > 0.0
             and Mat.to_u8(contour_mask).to_list() == [0, 0, 0, 0, 0, 0, 255, 255, 255, 0, 0, 255, 255, 255, 0, 0, 255, 255, 255, 0, 0, 0, 0, 0, 0]
             and Contours.live_count() == 3;
-    let thresholded = Imgproc.threshold(grayscale, 100.0, 200.0, Atom["binary_threshold"]);
+    let thresholded = Imgproc.threshold(grayscale, 100.0, 200.0, BinaryThreshold);
     let normalized = Imgproc.normalize_min_max(thresholded, 0.0, 255.0);
     let eroded = Imgproc.erode(thresholded, 3, 3, 1);
     let dilated = Imgproc.dilate(thresholded, 3, 3, 1);
-    let edge_source = Mat.zeros(3, 3, Atom["gray"]);
+    let edge_source = Mat.zeros(3, 3, Gray);
     let lookup_table = Bytes.from_list(to_list(inclusive(255, 0)));
     let lookup_transformed = Imgproc.apply_lut(edge_source, lookup_table);
     let lookup_valid = Mat.to_u8(lookup_transformed).to_list() == [255, 255, 255, 255, 255, 255, 255, 255, 255];
@@ -670,15 +671,15 @@ pub execute(): Bool ->
         Imgproc.adaptive_threshold(
             edge_source,
             200.0,
-            Atom["mean"],
-            Atom["binary_threshold"],
+            Mean,
+            BinaryThreshold,
             3,
             0.0,
         );
     let adaptive_valid = Mat.to_u8(adaptive_thresholded).to_list() == [0, 0, 0, 0, 0, 0, 0, 0, 0];
     let laplacian_edges = Imgproc.laplacian_edges(edge_source, 1);
     let laplacian_valid = Mat.to_u8(laplacian_edges).to_list() == [0, 0, 0, 0, 0, 0, 0, 0, 0];
-    let morphology_opened = Imgproc.morphology(edge_source, Atom["open"], 3, 3, 1);
+    let morphology_opened = Imgproc.morphology(edge_source, Open, 3, 3, 1);
     let morphology_valid = Mat.to_u8(morphology_opened).to_list() == [0, 0, 0, 0, 0, 0, 0, 0, 0];
     let pyramid_down = Imgproc.pyr_down(edge_source);
     let pyramid_up = Imgproc.pyr_up(pyramid_down);
@@ -693,7 +694,7 @@ pub execute(): Bool ->
     let corners = Imgproc.good_features_to_track(edge_source, 8, 0.01, 1.0);
     let fast_keypoints = Imgproc.fast_keypoints(edge_source, 10, true, 8);
     let agast_keypoints = Imgproc.agast_keypoints(edge_source, 10, true, 8);
-    let orb_source = Mat.zeros(64, 64, Atom["gray"]);
+    let orb_source = Mat.zeros(64, 64, Gray);
     let camera = Types.camera_intrinsics(64.0, 64.0, 31.5, 31.5);
     let distortion = Types.distortion_coefficients(0.0, 0.0, 0.0, 0.0, 0.0);
     let undistorted = Calib3d.undistort(orb_source, camera, distortion);
@@ -798,7 +799,7 @@ pub execute(): Bool ->
             and Features.match_distances(orb_matches) == []
             and Features.match_coordinates(orb_matches) == []
             and Features.live_match_count() == 1;
-    let harris_source = Mat.zeros(5, 5, Atom["gray"]);
+    let harris_source = Mat.zeros(5, 5, Gray);
     let harris_response = Imgproc.harris_response(harris_source, 3, 3, 0.04);
     let harris_valid =
         harris_response == [
@@ -903,22 +904,22 @@ pub execute(): Bool ->
     let line_detection_valid =
         detected_lines == []
             and Mat.to_u8(harris_source).to_list() == [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
-    let resized = Imgproc.resize(grayscale, 1, 1, Atom["nearest"]);
+    let resized = Imgproc.resize(grayscale, 1, 1, Nearest);
     let blurred = Imgproc.gaussian_blur(resized, 1, 1, 0.0);
-    let encoded = Codecs.encode(blurred, Atom["bmp"]);
-    let decoded = Codecs.decode(encoded, Atom["grayscale"]);
+    let encoded = Codecs.encode(blurred, Bmp);
+    let decoded = Codecs.decode(encoded, Grayscale);
     let cropped = Imgproc.crop(mat, 1, 0, 1, 2);
-    let padded = Imgproc.pad(cropped, 1, 0, 1, 0, Atom["constant"]);
-    let flipped = Imgproc.flip(mat, Atom["horizontal"]);
-    let rotated = Imgproc.rotate(cropped, Atom["clockwise_90"]);
+    let padded = Imgproc.pad(cropped, 1, 0, 1, 0, Constant);
+    let flipped = Imgproc.flip(mat, Horizontal);
+    let rotated = Imgproc.rotate(cropped, Clockwise90);
     let identity = Types.affine_transform(1.0, 0.0, 0.0, 0.0, 1.0, 0.0);
-    let affine = Imgproc.warp_affine(mat, identity, 2, 2, Atom["nearest"], Atom["constant"]);
+    let affine = Imgproc.warp_affine(mat, identity, 2, 2, Nearest, Constant);
     let affine_points = Calib3d.affine_transform_points([0.0, 0.0, 4.0, 4.0], identity);
     let affine_points_valid =
         affine_points == [0.0, 0.0, 4.0, 4.0]
             and Calib3d.affine_transform_points([], identity) == [];
     let perspective_identity = Types.perspective_transform(1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0);
-    let perspective = Imgproc.warp_perspective(mat, perspective_identity, 2, 2, Atom["nearest"], Atom["constant"]);
+    let perspective = Imgproc.warp_perspective(mat, perspective_identity, 2, 2, Nearest, Constant);
     let perspective_points = Calib3d.perspective_transform_points([0.0, 0.0, 4.0, 4.0], perspective_identity);
     let perspective_points_valid =
         perspective_points == [0.0, 0.0, 4.0, 4.0]

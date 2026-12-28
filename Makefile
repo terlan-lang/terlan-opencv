@@ -6,7 +6,9 @@ CXX ?= c++
 ASAN_STATIC_RUNTIME ?= $(shell $(CXX) -print-file-name=libasan.a)
 UBSAN_STATIC_RUNTIME ?= $(shell $(CXX) -print-file-name=libubsan.a)
 SANITIZER_OPTIONS ?= detect_leaks=1
-TERLC ?= ../terlan/target/debug/terlc
+ifndef TERLC
+TERLC := $(or $(shell command -v terlc),../terlan/target/debug/terlc)
+endif
 SURFACE_CHECK_MANIFEST := tools/surface_check/Cargo.toml
 NATIVE_CHECK_MANIFEST := tools/native_adapter_check/Cargo.toml
 NATIVE_DIRECT_MANIFEST := tools/native_direct_check/Cargo.toml

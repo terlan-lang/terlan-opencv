@@ -1,5 +1,6 @@
 module opencv.DnnTest.
 
+import opencv.Types.{Bgr, Gray}.
 import opencv.{Dnn, DnnDetectionChecks, Mat}.
 import std.collections.List.{length}.
 import std.vm.Bytes.
@@ -9,11 +10,11 @@ import std.vm.Bytes.
  */
 dnn_blob_valid(): Bool ->
     let source = Bytes.from_list([0, 0, 255, 0, 255, 0, 255, 0, 0, 255, 255, 255]);
-    let image = Mat.from_u8(source, 2, 2, Atom["bgr"]);
+    let image = Mat.from_u8(source, 2, 2, Bgr);
     let blob = Dnn.blob_from_bgr_rgb(image, 2, 2);
     let normalized_blob = Dnn.blob_from_bgr_rgb_normalized(image, 2, 2, [-1.0, 0.5, 1.0], [2.0, 4.0, 8.0]);
     let grayscale_source = Bytes.from_list([0, 64, 128, 255]);
-    let grayscale = Mat.from_u8(grayscale_source, 2, 2, Atom["gray"]);
+    let grayscale = Mat.from_u8(grayscale_source, 2, 2, Gray);
     let grayscale_blob = Dnn.blob_from_grayscale(grayscale, 2, 2);
     let grayscale_values = Dnn.values(grayscale_blob);
     let normalized_grayscale_blob = Dnn.blob_from_grayscale_normalized(grayscale, 2, 2, [0.5], [4.0]);
@@ -59,7 +60,7 @@ dnn_blob_valid(): Bool ->
                 255,
             ],
         );
-    let wide_image = Mat.from_u8(wide_source, 2, 4, Atom["bgr"]);
+    let wide_image = Mat.from_u8(wide_source, 2, 4, Bgr);
     let cropped_blob = Dnn.blob_from_bgr_rgb_center_crop(wide_image, 2, 2);
     let letterbox_blob = Dnn.blob_from_bgr_rgb_letterbox(wide_image, 4, 4);
     let normalized_letterbox_blob =
@@ -79,7 +80,7 @@ dnn_blob_valid(): Bool ->
             [2.0, 4.0, 8.0],
         );
     let wide_grayscale_source = Bytes.from_list([10, 20, 30, 40, 50, 60, 70, 80]);
-    let wide_grayscale = Mat.from_u8(wide_grayscale_source, 2, 4, Atom["gray"]);
+    let wide_grayscale = Mat.from_u8(wide_grayscale_source, 2, 4, Gray);
     let cropped_grayscale_blob = Dnn.blob_from_grayscale_center_crop(wide_grayscale, 2, 2);
     let cropped_grayscale_values = Dnn.values(cropped_grayscale_blob);
     let normalized_cropped_grayscale_blob = Dnn.blob_from_grayscale_normalized_center_crop(wide_grayscale, 2, 2, [0.5], [4.0]);
@@ -766,13 +767,13 @@ flatten_onnx_bytes(): std.vm.Bytes ->
  */
 dnn_inference_valid(): Bool ->
     let source = Bytes.from_list([0, 0, 255, 0, 255, 0, 255, 0, 0, 255, 255, 255]);
-    let image = Mat.from_u8(source, 2, 2, Atom["bgr"]);
+    let image = Mat.from_u8(source, 2, 2, Bgr);
     let blob = Dnn.blob_from_bgr_rgb(image, 2, 2);
     let model = Dnn.load_onnx(identity_onnx_bytes());
     let output = Dnn.forward(model, blob);
     let repeated = Dnn.forward(model, blob);
     let grayscale_source = Bytes.from_list([0, 64, 128, 255]);
-    let grayscale_image = Mat.from_u8(grayscale_source, 2, 2, Atom["gray"]);
+    let grayscale_image = Mat.from_u8(grayscale_source, 2, 2, Gray);
     let grayscale_blob = Dnn.blob_from_grayscale(grayscale_image, 2, 2);
     let grayscale_model = Dnn.load_onnx(grayscale_identity_onnx_bytes());
     let grayscale_output = Dnn.forward(grayscale_model, grayscale_blob);
@@ -838,7 +839,7 @@ dnn_inference_valid(): Bool ->
  */
 dnn_classification_valid(): Bool ->
     let source = Bytes.from_list([0, 0, 0, 0, 255, 0, 0, 0, 0, 0, 0, 0]);
-    let image = Mat.from_u8(source, 2, 2, Atom["bgr"]);
+    let image = Mat.from_u8(source, 2, 2, Bgr);
     let blob = Dnn.blob_from_bgr_rgb(image, 2, 2);
     let model = Dnn.load_onnx(flatten_onnx_bytes());
     let output = Dnn.forward(model, blob);
@@ -926,7 +927,7 @@ dnn_classification_valid(): Bool ->
  */
 dnn_segmentation_valid(): Bool ->
     let source = Bytes.from_list([0, 0, 255, 0, 255, 0, 255, 0, 0, 255, 255, 255]);
-    let image = Mat.from_u8(source, 2, 2, Atom["bgr"]);
+    let image = Mat.from_u8(source, 2, 2, Bgr);
     let blob = Dnn.blob_from_bgr_rgb(image, 2, 2);
     let model = Dnn.load_onnx(identity_onnx_bytes());
     let output = Dnn.forward(model, blob);
@@ -954,7 +955,7 @@ dnn_segmentation_valid(): Bool ->
  */
 dnn_class_index_mask_valid(): Bool ->
     let source = Bytes.from_list([0, 0, 255, 0, 255, 0, 255, 0, 0, 255, 255, 255]);
-    let image = Mat.from_u8(source, 2, 2, Atom["bgr"]);
+    let image = Mat.from_u8(source, 2, 2, Bgr);
     let blob = Dnn.blob_from_bgr_rgb(image, 2, 2);
     let model = Dnn.load_onnx(identity_onnx_bytes());
     let output = Dnn.forward(model, blob);
@@ -979,7 +980,7 @@ dnn_class_index_mask_valid(): Bool ->
  */
 dnn_confidence_mask_valid(): Bool ->
     let source = Bytes.from_list([0, 0, 255, 0, 128, 0, 64, 0, 0, 32, 32, 32]);
-    let image = Mat.from_u8(source, 2, 2, Atom["bgr"]);
+    let image = Mat.from_u8(source, 2, 2, Bgr);
     let blob = Dnn.blob_from_bgr_rgb(image, 2, 2);
     let model = Dnn.load_onnx(identity_onnx_bytes());
     let output = Dnn.forward(model, blob);

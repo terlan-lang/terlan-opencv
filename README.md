@@ -31,7 +31,7 @@ white.
 ## Installation
 
 The first packaged release is coming soon. To use the current version from
-source, install Terlan `0.0.10` or newer, Rust, CMake, a C++ compiler, and Git, then clone
+source, install Terlan `0.0.11` or newer, Rust, CMake, a C++ compiler, and Git, then clone
 the repository:
 
 ```sh

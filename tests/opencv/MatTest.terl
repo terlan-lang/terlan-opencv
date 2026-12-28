@@ -1,5 +1,6 @@
 module opencv.MatTest.
 
+import opencv.Types.{Bgr, F32, F64, Gray, I16, U8}.
 import opencv.Mat.
 import std.vm.Bytes.
 
@@ -9,9 +10,9 @@ import std.vm.Bytes.
 @test
 pub matrix_lifecycle_contracts(): Bool ->
     let bytes = Bytes.from_list([0, 1, 2, 3, 4, 5]);
-    let matrix = Mat.from_u8(bytes, 2, 3, Atom["gray"]);
+    let matrix = Mat.from_u8(bytes, 2, 3, Gray);
     let copied = matrix.clone();
-    let zero = Mat.zeros(2, 2, Atom["bgr"]);
+    let zero = Mat.zeros(2, 2, Bgr);
     let valid =
         matrix.rows() == 2
             and matrix.cols() == 3
@@ -35,11 +36,11 @@ pub matrix_lifecycle_contracts(): Bool ->
 @test
 pub typed_matrix_storage_contracts(): Bool ->
     let u8_bytes = Bytes.from_list([0, 1, 2, 3, 4, 5]);
-    let u8_matrix = Mat.from_bytes(u8_bytes, 1, 2, 3, Atom["u8"]);
+    let u8_matrix = Mat.from_bytes(u8_bytes, 1, 2, 3, U8);
     let i16_bytes = Bytes.from_list([1, 2, 3, 4, 5, 6, 7, 8]);
-    let i16_matrix = Mat.from_bytes(i16_bytes, 2, 2, 1, Atom["i16"]);
-    let f64_zero = Mat.zeros_typed(1, 2, 2, Atom["f64"]);
-    let converted = Mat.convert_depth(u8_matrix, Atom["f32"], 0.5, 1.0);
+    let i16_matrix = Mat.from_bytes(i16_bytes, 2, 2, 1, I16);
+    let f64_zero = Mat.zeros_typed(1, 2, 2, F64);
+    let converted = Mat.convert_depth(u8_matrix, F32, 0.5, 1.0);
     let valid =
         u8_matrix.rows() == 1
             and u8_matrix.cols() == 2
@@ -95,7 +96,7 @@ pub tensor_packet_round_trip_preserves_interleaved_float_image(): Bool ->
         Bytes.from_list(
             [0, 0, 128, 63, 0, 0, 0, 64, 0, 0, 64, 64, 0, 0, 128, 64, 0, 0, 160, 64, 0, 0, 192, 64],
         );
-    let source = Mat.from_bytes(bytes, 1, 2, 3, Atom["f32"]);
+    let source = Mat.from_bytes(bytes, 1, 2, 3, F32);
     let packet = Mat.export_tensor_packet(source, "opencv");
     let restored = Mat.from_tensor_packet(packet);
     let valid =

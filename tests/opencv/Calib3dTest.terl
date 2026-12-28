@@ -2,7 +2,7 @@ module opencv.Calib3dTest.
 
 import opencv.{Calib3d, Mat, Types}.
 
-import opencv.Types.{CameraIntrinsics, DistortionCoefficients}.
+import opencv.Types.{CameraIntrinsics, DistortionCoefficients, Gray}.
 
 /**
  * Validates copied pose solving and refinement against synthetic observations.
@@ -127,7 +127,7 @@ planar_camera_pose_valid(camera: CameraIntrinsics, distortion: DistortionCoeffic
 @test
 pub calibration_and_pose_contracts(): Bool ->
     let distortion = Types.distortion_coefficients(0.0, 0.0, 0.0, 0.0, 0.0);
-    let undistort_source = Mat.zeros(64, 64, Atom["gray"]);
+    let undistort_source = Mat.zeros(64, 64, Gray);
     let undistort_camera = Types.camera_intrinsics(64.0, 64.0, 31.5, 31.5);
     let undistorted = Calib3d.undistort(undistort_source, undistort_camera, distortion);
     let optimal_undistorted = Calib3d.undistort_optimal(undistort_source, undistort_camera, distortion, 0.5, true);

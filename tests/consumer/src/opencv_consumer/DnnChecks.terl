@@ -3,6 +3,7 @@
  */
 module opencv_consumer.DnnChecks.
 
+import opencv.Types.{Bgr, Gray}.
 import opencv.{Dnn, Mat}.
 import std.collections.List.{length}.
 import std.vm.Bytes.
@@ -12,11 +13,11 @@ import std.vm.Bytes.
  */
 pub blob_valid(): Bool ->
     let source = Bytes.from_list([0, 0, 255, 0, 255, 0, 255, 0, 0, 255, 255, 255]);
-    let image = Mat.from_u8(source, 2, 2, Atom["bgr"]);
+    let image = Mat.from_u8(source, 2, 2, Bgr);
     let blob = Dnn.blob_from_bgr_rgb(image, 2, 2);
     let normalized_blob = Dnn.blob_from_bgr_rgb_normalized(image, 2, 2, [-1.0, 0.5, 1.0], [2.0, 4.0, 8.0]);
     let grayscale_source = Bytes.from_list([0, 64, 128, 255]);
-    let grayscale = Mat.from_u8(grayscale_source, 2, 2, Atom["gray"]);
+    let grayscale = Mat.from_u8(grayscale_source, 2, 2, Gray);
     let grayscale_blob = Dnn.blob_from_grayscale(grayscale, 2, 2);
     let grayscale_values = Dnn.values(grayscale_blob);
     let normalized_grayscale_blob = Dnn.blob_from_grayscale_normalized(grayscale, 2, 2, [0.5], [4.0]);
@@ -62,7 +63,7 @@ pub blob_valid(): Bool ->
                 255,
             ],
         );
-    let wide_image = Mat.from_u8(wide_source, 2, 4, Atom["bgr"]);
+    let wide_image = Mat.from_u8(wide_source, 2, 4, Bgr);
     let cropped_blob = Dnn.blob_from_bgr_rgb_center_crop(wide_image, 2, 2);
     let letterbox_blob = Dnn.blob_from_bgr_rgb_letterbox(wide_image, 4, 4);
     let normalized_letterbox_blob =
@@ -82,7 +83,7 @@ pub blob_valid(): Bool ->
             [2.0, 4.0, 8.0],
         );
     let wide_grayscale_source = Bytes.from_list([10, 20, 30, 40, 50, 60, 70, 80]);
-    let wide_grayscale = Mat.from_u8(wide_grayscale_source, 2, 4, Atom["gray"]);
+    let wide_grayscale = Mat.from_u8(wide_grayscale_source, 2, 4, Gray);
     let cropped_grayscale_blob = Dnn.blob_from_grayscale_center_crop(wide_grayscale, 2, 2);
     let cropped_grayscale_values = Dnn.values(cropped_grayscale_blob);
     let normalized_cropped_grayscale_blob = Dnn.blob_from_grayscale_normalized_center_crop(wide_grayscale, 2, 2, [0.5], [4.0]);
@@ -1725,13 +1726,13 @@ transposed_objectness_reshape_onnx_bytes(): std.vm.Bytes ->
  */
 pub inference_valid(): Bool ->
     let source = Bytes.from_list([0, 0, 255, 0, 255, 0, 255, 0, 0, 255, 255, 255]);
-    let image = Mat.from_u8(source, 2, 2, Atom["bgr"]);
+    let image = Mat.from_u8(source, 2, 2, Bgr);
     let blob = Dnn.blob_from_bgr_rgb(image, 2, 2);
     let model = Dnn.load_onnx(identity_onnx_bytes());
     let output = Dnn.forward(model, blob);
     let repeated = Dnn.forward(model, blob);
     let grayscale_source = Bytes.from_list([0, 64, 128, 255]);
-    let grayscale_image = Mat.from_u8(grayscale_source, 2, 2, Atom["gray"]);
+    let grayscale_image = Mat.from_u8(grayscale_source, 2, 2, Gray);
     let grayscale_blob = Dnn.blob_from_grayscale(grayscale_image, 2, 2);
     let grayscale_model = Dnn.load_onnx(grayscale_identity_onnx_bytes());
     let grayscale_output = Dnn.forward(grayscale_model, grayscale_blob);
@@ -1797,7 +1798,7 @@ pub inference_valid(): Bool ->
  */
 pub classification_valid(): Bool ->
     let source = Bytes.from_list([0, 0, 0, 0, 255, 0, 0, 0, 0, 0, 0, 0]);
-    let image = Mat.from_u8(source, 2, 2, Atom["bgr"]);
+    let image = Mat.from_u8(source, 2, 2, Bgr);
     let blob = Dnn.blob_from_bgr_rgb(image, 2, 2);
     let model = Dnn.load_onnx(flatten_onnx_bytes());
     let output = Dnn.forward(model, blob);
@@ -1885,7 +1886,7 @@ pub classification_valid(): Bool ->
  */
 pub segmentation_valid(): Bool ->
     let source = Bytes.from_list([0, 0, 255, 0, 255, 0, 255, 0, 0, 255, 255, 255]);
-    let image = Mat.from_u8(source, 2, 2, Atom["bgr"]);
+    let image = Mat.from_u8(source, 2, 2, Bgr);
     let blob = Dnn.blob_from_bgr_rgb(image, 2, 2);
     let model = Dnn.load_onnx(identity_onnx_bytes());
     let output = Dnn.forward(model, blob);
@@ -1913,7 +1914,7 @@ pub segmentation_valid(): Bool ->
  */
 pub class_index_mask_valid(): Bool ->
     let source = Bytes.from_list([0, 0, 255, 0, 255, 0, 255, 0, 0, 255, 255, 255]);
-    let image = Mat.from_u8(source, 2, 2, Atom["bgr"]);
+    let image = Mat.from_u8(source, 2, 2, Bgr);
     let blob = Dnn.blob_from_bgr_rgb(image, 2, 2);
     let model = Dnn.load_onnx(identity_onnx_bytes());
     let output = Dnn.forward(model, blob);
@@ -1938,7 +1939,7 @@ pub class_index_mask_valid(): Bool ->
  */
 pub confidence_mask_valid(): Bool ->
     let source = Bytes.from_list([0, 0, 255, 0, 128, 0, 64, 0, 0, 32, 32, 32]);
-    let image = Mat.from_u8(source, 2, 2, Atom["bgr"]);
+    let image = Mat.from_u8(source, 2, 2, Bgr);
     let blob = Dnn.blob_from_bgr_rgb(image, 2, 2);
     let model = Dnn.load_onnx(identity_onnx_bytes());
     let output = Dnn.forward(model, blob);
@@ -2024,7 +2025,7 @@ pub ssd_detections_valid(): Bool ->
                 128,
             ],
         );
-    let image = Mat.from_u8(source, 1, 7, Atom["bgr"]);
+    let image = Mat.from_u8(source, 1, 7, Bgr);
     let blob = Dnn.blob_from_bgr_rgb(image, 7, 1);
     let model = Dnn.load_onnx(ssd_reshape_onnx_bytes());
     let output = Dnn.forward(model, blob);
@@ -2064,7 +2065,7 @@ pub xyxy_detections_valid(): Bool ->
         Bytes.from_list(
             [179, 51, 26, 179, 51, 26, 229, 153, 102, 229, 153, 102, 102, 229, 204, 0, 255, 0],
         );
-    let image = Mat.from_u8(source, 1, 6, Atom["bgr"]);
+    let image = Mat.from_u8(source, 1, 6, Bgr);
     let blob = Dnn.blob_from_bgr_rgb(image, 6, 1);
     let model = Dnn.load_onnx(xyxy_reshape_onnx_bytes());
     let output = Dnn.forward(model, blob);
@@ -2097,7 +2098,7 @@ pub center_xywh_detections_valid(): Bool ->
         Bytes.from_list(
             [204, 102, 64, 204, 102, 64, 51, 102, 77, 51, 102, 77, 102, 229, 204, 0, 255, 0],
         );
-    let image = Mat.from_u8(source, 1, 6, Atom["bgr"]);
+    let image = Mat.from_u8(source, 1, 6, Bgr);
     let blob = Dnn.blob_from_bgr_rgb(image, 6, 1);
     let model = Dnn.load_onnx(xyxy_reshape_onnx_bytes());
     let output = Dnn.forward(model, blob);
@@ -2131,7 +2132,7 @@ pub top_left_xywh_detections_valid(): Bool ->
         Bytes.from_list(
             [179, 51, 26, 179, 51, 26, 51, 102, 77, 51, 102, 77, 102, 229, 204, 0, 255, 0],
         );
-    let image = Mat.from_u8(source, 1, 6, Atom["bgr"]);
+    let image = Mat.from_u8(source, 1, 6, Bgr);
     let blob = Dnn.blob_from_bgr_rgb(image, 6, 1);
     let model = Dnn.load_onnx(xyxy_reshape_onnx_bytes());
     let output = Dnn.forward(model, blob);
@@ -2187,7 +2188,7 @@ pub objectness_detections_valid(): Bool ->
                 51,
             ],
         );
-    let image = Mat.from_u8(source, 1, 7, Atom["bgr"]);
+    let image = Mat.from_u8(source, 1, 7, Bgr);
     let blob = Dnn.blob_from_bgr_rgb(image, 7, 1);
     let model = Dnn.load_onnx(objectness_reshape_onnx_bytes());
     let output = Dnn.forward(model, blob);
@@ -2227,7 +2228,7 @@ pub class_score_detections_valid(): Bool ->
         Bytes.from_list(
             [204, 102, 64, 204, 102, 64, 51, 102, 77, 51, 102, 77, 128, 26, 204, 128, 229, 51],
         );
-    let image = Mat.from_u8(source, 1, 6, Atom["bgr"]);
+    let image = Mat.from_u8(source, 1, 6, Bgr);
     let blob = Dnn.blob_from_bgr_rgb(image, 6, 1);
     let model = Dnn.load_onnx(xyxy_reshape_onnx_bytes());
     let output = Dnn.forward(model, blob);
@@ -2267,7 +2268,7 @@ pub transposed_class_score_detections_valid(): Bool ->
         Bytes.from_list(
             [204, 77, 64, 26, 102, 102, 128, 51, 204, 51, 77, 64, 229, 102, 102, 128, 51, 204],
         );
-    let image = Mat.from_u8(source, 1, 6, Atom["bgr"]);
+    let image = Mat.from_u8(source, 1, 6, Bgr);
     let blob = Dnn.blob_from_bgr_rgb(image, 6, 1);
     let model = Dnn.load_onnx(transposed_class_score_reshape_onnx_bytes());
     let output = Dnn.forward(model, blob);
@@ -2329,7 +2330,7 @@ pub transposed_objectness_detections_valid(): Bool ->
                 77,
             ],
         );
-    let image = Mat.from_u8(source, 1, 7, Atom["bgr"]);
+    let image = Mat.from_u8(source, 1, 7, Bgr);
     let blob = Dnn.blob_from_bgr_rgb(image, 7, 1);
     let model = Dnn.load_onnx(transposed_objectness_reshape_onnx_bytes());
     let output = Dnn.forward(model, blob);

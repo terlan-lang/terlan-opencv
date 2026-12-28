@@ -1,5 +1,6 @@
 module opencv.ComponentsTest.
 
+import opencv.Types.{Eight, Four, Gray}.
 import opencv.{Components, Imgproc, Mat}.
 import std.collections.List.{length}.
 import std.vm.Bytes.
@@ -9,9 +10,9 @@ import std.vm.Bytes.
  */
 @test
 pub connected_component_contracts(): Bool ->
-    let source = Mat.from_u8(Bytes.from_list([0, 255, 0, 0, 255, 0, 0, 0, 255]), 3, 3, Atom["gray"]);
-    let four = Imgproc.connected_components(source, Atom["four"]);
-    let eight = Imgproc.connected_components(source, Atom["eight"]);
+    let source = Mat.from_u8(Bytes.from_list([0, 255, 0, 0, 255, 0, 0, 0, 255]), 3, 3, Gray);
+    let four = Imgproc.connected_components(source, Four);
+    let eight = Imgproc.connected_components(source, Eight);
     let valid =
         Components.foreground_count(four) == 2
             and Components.labels(four) == [0, 1, 0, 0, 1, 0, 0, 0, 2]

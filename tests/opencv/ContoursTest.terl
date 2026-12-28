@@ -1,5 +1,6 @@
 module opencv.ContoursTest.
 
+import opencv.Types.{Gray}.
 import opencv.{Contours, Imgproc, Mat}.
 import std.collections.List.{length}.
 import std.vm.Bytes.
@@ -42,7 +43,7 @@ pub contour_contracts(): Bool ->
             ),
             5,
             5,
-            Atom["gray"],
+            Gray,
         );
     let contours = Imgproc.find_external_contours(contour_mask);
     let hu_moments = Imgproc.hu_moments(contour_mask);

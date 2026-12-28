@@ -5,7 +5,7 @@
  */
 module opencv_consumer.Smoke.
 
-import opencv.Types.{BgrToGray}.
+import opencv.Types.{Bgr, BgrToGray}.
 import opencv.{Imgproc, Mat}.
 import std.vm.Bytes.
 
@@ -14,7 +14,7 @@ import std.vm.Bytes.
  */
 pub execute(): Bool ->
     let source = Bytes.from_list([0, 0, 0, 255, 255, 255, 0, 0, 255, 0, 255, 0]);
-    let image = Mat.from_u8(source, 2, 2, Atom["bgr"]);
+    let image = Mat.from_u8(source, 2, 2, Bgr);
     let grayscale = Imgproc.cvt_color(image, BgrToGray);
     let pixels = Mat.to_u8(grayscale).to_list();
     let valid =

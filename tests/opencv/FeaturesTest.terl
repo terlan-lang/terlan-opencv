@@ -1,5 +1,6 @@
 module opencv.FeaturesTest.
 
+import opencv.Types.{Gray}.
 import opencv.{Features, Mat}.
 import std.vm.Bytes.
 
@@ -8,7 +9,7 @@ import std.vm.Bytes.
  */
 @test
 pub orb_feature_contracts(): Bool ->
-    let source = Mat.zeros(64, 64, Atom["gray"]);
+    let source = Mat.zeros(64, 64, Gray);
     let features = Features.detect_orb(source, 8);
     let extraction_valid =
         Features.count(features) == 0
@@ -37,7 +38,7 @@ pub orb_feature_contracts(): Bool ->
  */
 @test
 pub brisk_feature_contracts(): Bool ->
-    let source = Mat.zeros(64, 64, Atom["gray"]);
+    let source = Mat.zeros(64, 64, Gray);
     let features = Features.detect_brisk(source, 30, 3, 8);
     let extraction_valid =
         Features.brisk_count(features) == 0
@@ -66,7 +67,7 @@ pub brisk_feature_contracts(): Bool ->
  */
 @test
 pub akaze_feature_contracts(): Bool ->
-    let source = Mat.zeros(64, 64, Atom["gray"]);
+    let source = Mat.zeros(64, 64, Gray);
     let features = Features.detect_akaze(source, 0.001, 8);
     let extraction_valid =
         Features.akaze_count(features) == 0
@@ -95,7 +96,7 @@ pub akaze_feature_contracts(): Bool ->
  */
 @test
 pub sift_feature_contracts(): Bool ->
-    let source = Mat.zeros(64, 64, Atom["gray"]);
+    let source = Mat.zeros(64, 64, Gray);
     let features = Features.detect_sift(source, 0.04, 8);
     let extraction_valid =
         Features.sift_count(features) == 0
@@ -133,7 +134,7 @@ pub sift_feature_contracts(): Bool ->
  */
 @test
 pub kaze_feature_contracts(): Bool ->
-    let source = Mat.zeros(64, 64, Atom["gray"]);
+    let source = Mat.zeros(64, 64, Gray);
     let features = Features.detect_kaze(source, 0.001, 8);
     let extraction_valid =
         Features.kaze_count(features) == 0
@@ -162,7 +163,7 @@ pub kaze_feature_contracts(): Bool ->
  */
 @test
 pub mser_count_contract(): Bool ->
-    let source = Mat.zeros(64, 64, Atom["gray"]);
+    let source = Mat.zeros(64, 64, Gray);
     let regions = Features.detect_mser(source, 5, 16, 1024, 8);
     let valid = Features.mser_count(regions) == 0 and Features.live_mser_count() == 1;
     Features.dispose_mser(regions);
@@ -174,7 +175,7 @@ pub mser_count_contract(): Bool ->
  */
 @test
 pub mser_points_contract(): Bool ->
-    let source = Mat.zeros(64, 64, Atom["gray"]);
+    let source = Mat.zeros(64, 64, Gray);
     let regions = Features.detect_mser(source, 5, 16, 1024, 8);
     let points = Features.mser_points(regions);
     Features.dispose_mser(regions);
@@ -186,7 +187,7 @@ pub mser_points_contract(): Bool ->
  */
 @test
 pub mser_offsets_contract(): Bool ->
-    let source = Mat.zeros(64, 64, Atom["gray"]);
+    let source = Mat.zeros(64, 64, Gray);
     let regions = Features.detect_mser(source, 5, 16, 1024, 8);
     let offsets = Features.mser_offsets(regions);
     Features.dispose_mser(regions);
@@ -198,7 +199,7 @@ pub mser_offsets_contract(): Bool ->
  */
 @test
 pub mser_bounds_contract(): Bool ->
-    let source = Mat.zeros(64, 64, Atom["gray"]);
+    let source = Mat.zeros(64, 64, Gray);
     let regions = Features.detect_mser(source, 5, 16, 1024, 8);
     let bounds = Features.mser_bounds(regions);
     Features.dispose_mser(regions);
@@ -210,7 +211,7 @@ pub mser_bounds_contract(): Bool ->
  */
 @test
 pub blob_feature_contracts(): Bool ->
-    let source = Mat.zeros(64, 64, Atom["gray"]);
+    let source = Mat.zeros(64, 64, Gray);
     let keypoints = Features.simple_blob_keypoints(source, 255, 1, 4096, 1.0, 8);
     Mat.dispose(source);
     keypoints == [] and Mat.live_count() == 0.

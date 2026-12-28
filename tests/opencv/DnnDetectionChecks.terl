@@ -3,6 +3,7 @@
  */
 module opencv.DnnDetectionChecks.
 
+import opencv.Types.{Bgr}.
 import opencv.{Dnn, Mat}.
 import std.collections.List.{length}.
 import std.vm.Bytes.
@@ -993,7 +994,7 @@ dnn_ssd_detections_valid(): Bool ->
                 128,
             ],
         );
-    let image = Mat.from_u8(source, 1, 7, Atom["bgr"]);
+    let image = Mat.from_u8(source, 1, 7, Bgr);
     let blob = Dnn.blob_from_bgr_rgb(image, 7, 1);
     let model = Dnn.load_onnx(ssd_reshape_onnx_bytes());
     let output = Dnn.forward(model, blob);
@@ -1041,7 +1042,7 @@ dnn_xyxy_detections_valid(): Bool ->
         Bytes.from_list(
             [179, 51, 26, 179, 51, 26, 229, 153, 102, 229, 153, 102, 102, 229, 204, 0, 255, 0],
         );
-    let image = Mat.from_u8(source, 1, 6, Atom["bgr"]);
+    let image = Mat.from_u8(source, 1, 6, Bgr);
     let blob = Dnn.blob_from_bgr_rgb(image, 6, 1);
     let model = Dnn.load_onnx(xyxy_reshape_onnx_bytes());
     let output = Dnn.forward(model, blob);
@@ -1078,7 +1079,7 @@ dnn_center_xywh_detections_valid(): Bool ->
         Bytes.from_list(
             [204, 102, 64, 204, 102, 64, 51, 102, 77, 51, 102, 77, 102, 229, 204, 0, 255, 0],
         );
-    let image = Mat.from_u8(source, 1, 6, Atom["bgr"]);
+    let image = Mat.from_u8(source, 1, 6, Bgr);
     let blob = Dnn.blob_from_bgr_rgb(image, 6, 1);
     let model = Dnn.load_onnx(xyxy_reshape_onnx_bytes());
     let output = Dnn.forward(model, blob);
@@ -1118,7 +1119,7 @@ dnn_top_left_xywh_detections_valid(): Bool ->
         Bytes.from_list(
             [179, 51, 26, 179, 51, 26, 51, 102, 77, 51, 102, 77, 102, 229, 204, 0, 255, 0],
         );
-    let image = Mat.from_u8(source, 1, 6, Atom["bgr"]);
+    let image = Mat.from_u8(source, 1, 6, Bgr);
     let blob = Dnn.blob_from_bgr_rgb(image, 6, 1);
     let model = Dnn.load_onnx(xyxy_reshape_onnx_bytes());
     let output = Dnn.forward(model, blob);
@@ -1180,7 +1181,7 @@ dnn_objectness_detections_valid(): Bool ->
                 51,
             ],
         );
-    let image = Mat.from_u8(source, 1, 7, Atom["bgr"]);
+    let image = Mat.from_u8(source, 1, 7, Bgr);
     let blob = Dnn.blob_from_bgr_rgb(image, 7, 1);
     let model = Dnn.load_onnx(objectness_reshape_onnx_bytes());
     let output = Dnn.forward(model, blob);
@@ -1220,7 +1221,7 @@ dnn_class_score_detections_valid(): Bool ->
         Bytes.from_list(
             [204, 102, 64, 204, 102, 64, 51, 102, 77, 51, 102, 77, 128, 26, 204, 128, 229, 51],
         );
-    let image = Mat.from_u8(source, 1, 6, Atom["bgr"]);
+    let image = Mat.from_u8(source, 1, 6, Bgr);
     let blob = Dnn.blob_from_bgr_rgb(image, 6, 1);
     let model = Dnn.load_onnx(xyxy_reshape_onnx_bytes());
     let output = Dnn.forward(model, blob);
@@ -1260,7 +1261,7 @@ dnn_transposed_class_score_detections_valid(): Bool ->
         Bytes.from_list(
             [204, 77, 64, 26, 102, 102, 128, 51, 204, 51, 77, 64, 229, 102, 102, 128, 51, 204],
         );
-    let image = Mat.from_u8(source, 1, 6, Atom["bgr"]);
+    let image = Mat.from_u8(source, 1, 6, Bgr);
     let blob = Dnn.blob_from_bgr_rgb(image, 6, 1);
     let model = Dnn.load_onnx(transposed_class_score_reshape_onnx_bytes());
     let output = Dnn.forward(model, blob);
@@ -1322,7 +1323,7 @@ dnn_transposed_objectness_detections_valid(): Bool ->
                 77,
             ],
         );
-    let image = Mat.from_u8(source, 1, 7, Atom["bgr"]);
+    let image = Mat.from_u8(source, 1, 7, Bgr);
     let blob = Dnn.blob_from_bgr_rgb(image, 7, 1);
     let model = Dnn.load_onnx(transposed_objectness_reshape_onnx_bytes());
     let output = Dnn.forward(model, blob);

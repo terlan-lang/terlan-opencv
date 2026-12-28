@@ -3,7 +3,8 @@
 /**
  * Generates the native package and stages package-owned tests and samples.
  */
-import std.core.Option.Some.
+import std.core.Option.{None, Some}.
+import std.collections.List.
 import std.core.Result.{Err, Ok}.
 import std.core.{Int, String, Unit}.
 import std.io.Console.{eprintln, println}.
@@ -85,6 +86,46 @@ remove_file(path: String): Bool ->
         Ok(Unit) -> true
     }.
 
+/**
+ * The C++ binding manifest owns the exact external values. Resolve each
+ * union member to its generated declaration before exposing the package.
+ */
+name_choices(lines: List[String], source: String): String ->
+    case lines {
+        [] -> source;
+        [line | more] ->
+            let start = line.trim();
+            when {
+                true <- start.starts_with("pub type ");
+                Some({head, raw}) <- start.split_once(" = ");
+                true <- raw.starts_with("Atom[\"") and raw.ends_with("\"].") and not raw.contains(" | ");
+                Some({_, name}) <- head.split_once("pub type ");
+                Some({spelling, _}) <- raw.split_once("\"].")
+            } else {
+                _ -> name_choices(more, source)
+            };
+            let key = spelling.utf8_slice(6, spelling.byte_size() - 6);
+            let declaration = "pub const " + name + " = \"" + key + "\".";
+            let renamed = source.replace(start, declaration);
+            name_choices(more, renamed.replace("Atom[\"" + key + "\"]", name))
+    }.
+
+publish_choices(generated: String): Bool ->
+    let path = child(generated, "src/opencv/Types.terl");
+    case File.read_text(path) {
+        Err(reason) -> failure(reason.message);
+        Ok(source) ->
+            let result = name_choices(source.split("\n"), source);
+            if {
+                result.contains("Atom[") -> failure("An OpenCV policy has no named declaration");
+                result == source -> true;
+                _ -> case File.write_text(path, result) {
+                    Err(reason) -> failure(reason.message);
+                    Ok(_) -> true
+                }
+            }
+    }.
+
 stage(repository: String, generated: String): Bool ->
     let tests = child(repository, "tests/opencv");
     let samples = child(repository, "samples");
@@ -130,6 +171,7 @@ run(compiler: String, repository: String): Bool ->
             repository,
             ["lint", "--fix", "--only", "TL0507", child(generated, "src")],
         )
+            and publish_choices(generated)
             and stage(repository, generated)
     }.
 
